@@ -1651,7 +1651,7 @@ var vw=0,vh=0,u=1,phone=false,heroH=0,dpr=1,Dcam=1500,qDpr=0,slowAvg=16.7,slowN=
    ==================================================================== */
 var gl=null;
 /* perf : MSAA seulement sur écrans à faible densité (au-delà, la densité suffit à lisser) */
-try{gl=cv.getContext('webgl2',{alpha:true,antialias:(window.devicePixelRatio||1)<1.5,premultipliedAlpha:true,powerPreference:'high-performance'})}catch(e){gl=null}
+try{gl=cv.getContext('webgl2',{alpha:true,antialias:true,premultipliedAlpha:true,powerPreference:'high-performance'})}catch(e){gl=null}
 if(!gl){root.classList.add('no-gl')}
 var progBar,progSh,meshF,meshB,quadVAO,shTex,aniso=null,locB={},locS={};
 function mk(type,src){var s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(s));return s}
@@ -1712,7 +1712,7 @@ function upload(canvas,mips,old){
   gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);
   gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,canvas);
   if(mips!==false){gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
-    if(aniso)gl.texParameterf(gl.TEXTURE_2D,aniso.TEXTURE_MAX_ANISOTROPY_EXT,Math.min(8,gl.getParameter(aniso.MAX_TEXTURE_MAX_ANISOTROPY_EXT)))}
+    if(aniso)gl.texParameterf(gl.TEXTURE_2D,aniso.TEXTURE_MAX_ANISOTROPY_EXT,Math.min(16,gl.getParameter(aniso.MAX_TEXTURE_MAX_ANISOTROPY_EXT)))}
   else gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
@@ -1770,7 +1770,8 @@ function drawBars(list){
 /* ====================================================================
    Textures dessinées (face avant = produit, face arrière = fiche)
    ==================================================================== */
-var TW=512,TH=Math.round(TW*BH);
+/* qualité 3D : textures des paquets en haute définition (1024 px sur PC, 768 px sur téléphone ; l'ancienne valeur était 512) */
+var TW=(innerWidth<820)?768:1024,TH=Math.round(TW*BH),TK=TW/512;
 function hex2rgb(h){h=h.replace('#','');return[parseInt(h.substr(0,2),16),parseInt(h.substr(2,2),16),parseInt(h.substr(4,2),16)]}
 function mix(h,h2,t){var a=hex2rgb(h),b=hex2rgb(h2);return'rgb('+a.map(function(v,i){return Math.round(v+(b[i]-v)*t)}).join(',')+')'}
 function shade(h,t){var a=hex2rgb(h);return'rgb('+a.map(function(v){return Math.round(t>=0?v+(255-v)*t:v*(1+t))}).join(',')+')'}
@@ -1800,12 +1801,13 @@ function baseShape(x,flav,back){
   var cb=Math.round(TH*CR);
   [[0,cb],[TH-cb,cb]].forEach(function(b){
     x.fillStyle='rgba(0,0,0,.10)';x.fillRect(0,b[0],TW,b[1]);
-    for(var i=0;i<34;i++){var px=(i+.5)*TW/34*1;x.fillStyle='rgba(0,0,0,.20)';x.fillRect(px-1.2,b[0],2.4,b[1]);x.fillStyle='rgba(255,255,255,.22)';x.fillRect(px+TW/68-1,b[0],2,b[1])}
+    for(var i=0;i<34;i++){var px=(i+.5)*TW/34*1;x.fillStyle='rgba(0,0,0,.20)';x.fillRect(px-1.2*TK,b[0],2.4*TK,b[1]);x.fillStyle='rgba(255,255,255,.22)';x.fillRect(px+TW/68-1*TK,b[0],2*TK,b[1])}
   });
   x.restore();
 }
 function drawFront(id,art){
   var c=doc.createElement('canvas');c.width=TW;c.height=TH;var x=c.getContext('2d'),p=prod(id),flav=FLAV[id],ar=isAr();
+  x.imageSmoothingEnabled=true;x.imageSmoothingQuality='high';
   baseShape(x,flav,false);
   var ink=mix(flav,'#1c1a1f',.78);
   x.textAlign='center';x.textBaseline='middle';x.fillStyle=ink;x.direction=ar?'rtl':'ltr';
@@ -1888,7 +1890,7 @@ function metrics(){
   u=phone?Math.min(vw/560,heroH/980):Math.min(vw/1440,heroH/900);
   hero.style.setProperty('--u',u+'px');
   /* perf : densité plafonnée (1.5) + budget de ~2.6 Mpx pour le canvas, puis qualité adaptative (qDpr) */
-  var dRaw=window.devicePixelRatio||1,dCap=Math.min(dRaw,1.5,Math.sqrt(2.6e6/Math.max(1,vw*vh)));
+  var dRaw=window.devicePixelRatio||1,dCap=Math.min(dRaw,2,Math.sqrt((phone?3e6:4.5e6)/Math.max(1,vw*vh)));
   dpr=Math.max(.75,Math.min(dCap,qDpr||dCap));
   if(gl){cv.style.height=vh+'px';var nW=Math.round(vw*dpr),nH=Math.round(vh*dpr);if(cv.width!==nW||cv.height!==nH){cv.width=nW;cv.height=nH}setCamera()}
   cxA=vw/2;cyA=phone?heroH*.4:heroH/2-78*u;
