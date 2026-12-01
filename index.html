@@ -586,6 +586,44 @@ html[lang=ar] .bd-glow{left:calc(100*var(--w))}
 @media(max-width:819px){html[lang=ar] .pks-cap{left:auto}}
 @media(max-width:359px){.sn-in{padding:10px 12px;gap:8px}.sn-cart{gap:6px;padding:8px 11px;font-size:13px}.sn-lang{padding:8px 10px}.sn-right{gap:6px}}
 @media(max-width:359px){.promo-card{padding:26px 18px;gap:22px}.promo-card>*{min-width:0}.code-box{padding:20px 16px;max-width:100%}.code-box b{font-size:23px;letter-spacing:.05em}}
+
+/* ===== Bande défilante ===== */
+.mq{position:relative;z-index:1;overflow:hidden;border-block:1px solid var(--line);background:rgba(6,6,18,.6);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);padding:20px 0;-webkit-mask:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent);mask:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent)}
+.mq-track{display:flex;align-items:center;width:max-content;animation:mqMove 42s linear infinite}
+.mq:hover .mq-track{animation-play-state:paused}
+.mq span{font:400 clamp(18px,2.3vw,30px)/1 "Archivo Black","Inter",sans-serif;text-transform:uppercase;letter-spacing:.01em;padding:0 26px;white-space:nowrap;color:var(--ink)}
+.mq span.o{color:transparent;-webkit-text-stroke:1.2px rgba(243,246,255,.6)}
+.mq i{font-style:normal;color:var(--accent);font-size:clamp(14px,1.6vw,20px)}
+html[lang=ar] .mq span{font-family:"Cairo",sans-serif;font-weight:800;text-transform:none}
+[dir=rtl] .mq-track{animation-direction:reverse}
+@keyframes mqMove{to{transform:translateX(-50%)}}
+/* ===== Par âge ===== */
+.age-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.age-card{position:relative;overflow:hidden;cursor:pointer;text-align:left;font-family:inherit;color:var(--ink);padding:24px;min-height:230px;display:flex;flex-direction:column;justify-content:space-between;border-radius:var(--radius-lg);background:var(--glass);border:1px solid var(--line);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);transition:transform .3s cubic-bezier(.22,.7,.2,1),border-color .3s,background .3s}
+.age-card::before{content:"";position:absolute;inset:0;background:radial-gradient(80% 70% at 100% 0%,var(--ac),transparent 70%);opacity:.22;transition:opacity .35s}
+.age-card:hover{transform:translateY(-6px);border-color:var(--line-strong)}
+.age-card:hover::before{opacity:.42}
+.age-card.on{border-color:var(--ac);box-shadow:0 0 0 1px var(--ac),0 24px 60px -30px var(--ac)}
+.age-card.on::before{opacity:.5}
+.age-th{position:absolute;top:14px;right:10px;display:flex;pointer-events:none}
+.age-th img{width:clamp(54px,5.6vw,74px);height:clamp(54px,5.6vw,74px);object-fit:contain;margin-left:-26px;filter:drop-shadow(0 10px 12px rgba(0,0,0,.4));transform:rotate(calc((var(--j) - 1)*9deg)) translateY(calc(var(--j)*6px));transition:transform .45s cubic-bezier(.22,.7,.2,1)}
+.age-card:hover .age-th img{transform:rotate(calc((var(--j) - 1)*14deg)) translate(calc((var(--j) - 1)*8px),calc(var(--j)*2px - 4px)) scale(1.06)}
+.age-top{position:relative;display:flex;flex-direction:column;gap:6px;margin-top:64px}
+.age-num{font:400 clamp(40px,4.6vw,60px)/.9 "Archivo Black","Inter",sans-serif;letter-spacing:-.02em}
+.age-unit{font:500 13px/1 "DM Mono",ui-monospace,monospace;letter-spacing:.16em;text-transform:uppercase;color:var(--ac)}
+.age-foot{position:relative;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:18px;padding-top:14px;border-top:1px solid var(--line)}
+.age-d{font-size:14px;font-weight:600;color:var(--ink)}
+.age-ct{font:500 12px/1 "DM Mono",ui-monospace,monospace;color:var(--muted)}
+.age-ct b{display:inline-block;margin-left:4px;color:var(--ac);transition:transform .3s}
+.age-card:hover .age-ct b{transform:translateX(4px)}
+.tab.age-chip{color:var(--accent-ink);background:var(--warm);border-color:transparent}
+[dir=rtl] .age-card{text-align:right}
+[dir=rtl] .age-th{right:auto;left:22px;direction:ltr}
+[dir=rtl] .age-ct b{transform:scaleX(-1)}
+html[lang=ar] .age-unit,html[lang=ar] .age-ct{font-family:"Cairo",sans-serif;letter-spacing:0}
+@media(max-width:1060px){.age-grid{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:560px){.age-card{min-height:190px;padding:18px}.age-top{margin-top:52px}.age-d{font-size:13px}}
+@media(prefers-reduced-motion:reduce){.mq-track{animation:none}}
 </style>
 </head>
 <body>
@@ -783,6 +821,8 @@ html[lang=ar] .bd-glow{left:calc(100*var(--w))}
 
 
 
+<div class="mq" aria-hidden="true"><div class="mq-track"><span class="">Livraison partout au Maroc</span><i>✦</i><span class="o">Paiement à la livraison</span><i>✦</i><span class="">Retour sous 7 jours</span><i>✦</i><span class="o">Livraison offerte dès 400 DH</span><i>✦</i><span class="">Commander sur WhatsApp</span><i>✦</i><span class="">Livraison partout au Maroc</span><i>✦</i><span class="o">Paiement à la livraison</span><i>✦</i><span class="">Retour sous 7 jours</span><i>✦</i><span class="o">Livraison offerte dès 400 DH</span><i>✦</i><span class="">Commander sur WhatsApp</span><i>✦</i></div></div>
+
 <section class="section" id="categories">
 <div class="section-head">
 <span class="eyebrow" data-reveal>Nos univers</span>
@@ -790,6 +830,15 @@ html[lang=ar] .bd-glow{left:calc(100*var(--w))}
 <p data-reveal style="--rd:160ms">Quatre univers, une seule boutique. Cliquez sur une catégorie pour voir les produits.</p>
 </div>
 <div class="cat-grid" id="cg"></div>
+</section>
+
+<section class="section" id="ages" style="padding-top:0">
+<div class="section-head">
+<span class="eyebrow" data-reveal>Par âge</span>
+<h2 data-reveal style="--rd:80ms">Le bon jouet au bon âge</h2>
+<p data-reveal style="--rd:160ms">Choisissez l’âge de l’enfant : on vous montre les produits adaptés.</p>
+</div>
+<div class="age-grid" id="ag"></div>
 </section>
 
 <section class="section" id="shop" style="padding-top:0">
@@ -1012,6 +1061,15 @@ const P=[
  {id:32,cat:"jeux",img:IMG.magnetic,name:"Bâtonnets magnétiques 128 pièces",desc:"Jeu de construction magnétique STEM pour créer des formes en 3D et développer l’imagination. Dès 3 ans.",ar:["قضبان مغناطيسية 128 قطعة","لعبة بناء مغناطيسية STEM لصنع أشكال ثلاثية الأبعاد وتنمية الخيال. من 3 سنوات."]}
 
 ];
+/* Âges : chaque produit peut apparaître dans plusieurs tranches */
+const AGES=[
+ {id:'a0',n:'0–12',u:'mois',ua:'شهرًا',d:'Éveil & confort',da:'التنمية والراحة',c:'#8fd3ff'},
+ {id:'a1',n:'1–3',u:'ans',ua:'سنوات',d:'Premiers jeux',da:'أولى الألعاب',c:'#ffd66b'},
+ {id:'a3',n:'3–6',u:'ans',ua:'سنوات',d:'Bouger & jouer',da:'الحركة والمرح',c:'#7be0a8'},
+ {id:'a6',n:'6+',u:'ans',ua:'سنوات',d:'Défis & stratégie',da:'تحديات واستراتيجية',c:'#d6a8ff'}
+];
+const AGE_OF={1:['a0'],2:['a0'],3:['a0'],4:['a0'],5:['a0'],6:['a0'],7:['a0'],8:['a0'],9:['a1','a3'],17:['a1','a3'],19:['a1','a3'],24:['a1','a3'],25:['a1','a3'],26:['a1','a3'],18:['a3','a6'],20:['a3','a6'],21:['a3','a6'],22:['a3','a6'],23:['a3','a6'],27:['a3','a6'],28:['a3','a6'],29:['a3','a6'],30:['a3','a6'],32:['a3','a6'],31:['a6']};
+P.forEach(p=>{p.age=AGE_OF[p.id]||[]});
 const W=[
  ['shield','Qualité vérifiée','Chaque produit est contrôlé avant l’expédition pour vous garantir un article en parfait état.','جودة مضمونة','نفحص كل منتج قبل الشحن لنضمن لك قطعة في حالة ممتازة.'],
  ['truck','Livraison rapide','Nous expédions partout au Maroc et vous suivons jusqu’à la remise de votre colis.','توصيل سريع','نشحن لجميع مدن المغرب ونتابع طلبك حتى يصل إليك.'],
@@ -1038,7 +1096,7 @@ const AR={
 'Tout':'الكل','Jouets':'الألعاب','Accessoires':'الإكسسوارات','Gaming':'الألعاب الإلكترونية','Cadeaux':'الهدايا',
 'Bébé':'الرضّع','Trottinettes & bureaux':'سكوتر ومكاتب','Jeux d’extérieur':'ألعاب خارجية','Jouets & jeux':'ألعاب وتسلية',
 'Confort, éveil et sécurité':'راحة وتنمية وأمان','Pour rouler, étudier et grandir':'للتنقل والدراسة والنمو','Toboggans, maisonnettes et plein air':'زحاليق وبيوت لعب وهواء طلق','Pour jouer, créer et réfléchir':'للعب والإبداع والتفكير',
-'Prix sur demande':'السعر عند الطلب','Sur demande':'عند الطلب','Demander le prix':'اسأل عن السعر','Demander le prix sur WhatsApp':'اسأل عن السعر عبر واتساب',
+'Prix sur demande':'السعر عند الطلب','Par âge':'حسب العمر','Le bon jouet au bon âge':'اللعبة المناسبة للعمر المناسب','Choisissez l’âge de l’enfant : on vous montre les produits adaptés.':'اختر عمر طفلك ونعرض لك المنتجات المناسبة له.','Âge':'العمر','Livraison offerte dès 400 DH':'توصيل مجاني ابتداءً من 400 درهم','Sur demande':'عند الطلب','Demander le prix':'اسأل عن السعر','Demander le prix sur WhatsApp':'اسأل عن السعر عبر واتساب',
 'Pour jouer, créer et rêver':'للعب والإبداع والأحلام','Style, confort et praticité':'أناقة وراحة وعملية','Pour les vrais joueurs':'للاعبين الحقيقيين','Des idées qui font plaisir':'أفكار تُدخل الفرحة',
 'Rechercher un produit…':'ابحث عن منتج…','Rechercher un produit':'ابحث عن منتج',
 'Trier : Pertinence':'الترتيب: الأنسب','Prix croissant':'السعر: من الأقل','Prix décroissant':'السعر: من الأعلى','Trier les produits':'ترتيب المنتجات',
@@ -1138,7 +1196,7 @@ function applyLang(){
   document.title=ar?'Tarwanoo.com — ألعاب ومستلزمات الأطفال، توصيل لجميع مدن المغرب':'Tarwanoo.com — Jouets, puériculture & jeux d’extérieur, livrés partout au Maroc';
   Object.keys(H).forEach(id=>{const el=document.getElementById(id);if(el)el.innerHTML=H[id][lang]});
   walk(document.body);attrs();
-  renderCats();renderFeatures();renderTabs();renderProducts();renderCart();setCopy();setWa();
+  renderCats();renderAges();renderFeatures();renderTabs();renderProducts();renderCart();setCopy();setWa();
   document.querySelectorAll('.lang-txt').forEach(s=>s.textContent=ar?'Français':'العربية');
   if($('#qview').classList.contains('on'))openView(qvId);
 }
@@ -1150,13 +1208,20 @@ function renderFeatures(){
   $('#fg').innerHTML=W.map((f,i)=>`<article class="card${first?'':' in'}"${first?` data-reveal style="--rd:${i*90}ms"`:''}><div class="card-icon"><svg class="ic"><use href="#i-${f[0]}"/></svg></div><h3>${lang==='ar'?f[3]:f[1]}</h3><p>${lang==='ar'?f[4]:f[2]}</p></article>`).join('');
 }
 /* ============ BOUTIQUE ============ */
-let filter='all',qry='',sortBy='def';
+let filter='all',qry='',sortBy='def',ageF='';
+function renderAges(){
+  $('#ag').innerHTML=AGES.map((a,i)=>{
+    const ps=P.filter(p=>p.age.includes(a.id));
+    const th=ps.filter(p=>p.price!=null).concat(ps.filter(p=>p.price==null)).slice(0,3).map((p,j)=>`<img src="${p.img}" alt="" style="--j:${j}" draggable="false">`).join('');
+    return `<button class="age-card${ageF===a.id?' on':''}" data-age="${a.id}"${first?' data-reveal':''} style="--ac:${a.c};--rd:${i*80}ms"><span class="age-th">${th}</span><span class="age-top"><span class="age-num" dir="ltr">${a.n}</span><span class="age-unit">${tt(a.u,a.ua)}</span></span><span class="age-foot"><span class="age-d">${tt(a.d,a.da)}</span><span class="age-ct">${ps.length} ${tt('produits','منتجات')} <b aria-hidden="true">→</b></span></span></button>`;
+  }).join('');
+}
 function renderTabs(){
   const all=[{id:'all',label:'Tout'}].concat(CATS);
-  $('#tabs').innerHTML=all.map(c=>`<button class="tab${c.id===filter?' on':''}" data-filter="${c.id}">${tr(c.label)}</button>`).join('');
+  $('#tabs').innerHTML=all.map(c=>`<button class="tab${c.id===filter?' on':''}" data-filter="${c.id}">${tr(c.label)}</button>`).join('')+(ageF?`<button class="tab age-chip" data-age-clear>${tr('Âge')} : <span dir="ltr">${(a=>a.n)(AGES.find(a=>a.id===ageF))}</span> ${(a=>tt(a.u,a.ua))(AGES.find(a=>a.id===ageF))} ✕</button>`:'');
 }
 function renderProducts(){
-  let list=P.filter(p=>(filter==='all'||p.cat===filter)&&(!qry||(p.name+' '+p.desc+' '+p.ar.join(' ')+' '+cat(p.cat).label+' '+tr(cat(p.cat).label)).toLowerCase().includes(qry)));
+  let list=P.filter(p=>(filter==='all'||p.cat===filter)&&(!ageF||p.age.includes(ageF))&&(!qry||(p.name+' '+p.desc+' '+p.ar.join(' ')+' '+cat(p.cat).label+' '+tr(cat(p.cat).label)).toLowerCase().includes(qry)));
   if(sortBy==='asc')list=list.slice().sort((a,b)=>(a.price==null?1e9:a.price)-(b.price==null?1e9:b.price));else if(sortBy==='desc')list=list.slice().sort((a,b)=>(b.price==null?-1:b.price)-(a.price==null?-1:a.price));
   $('#pg').innerHTML=!list.length?`<div class="noresult">${tr('Aucun produit trouvé. Essayez un autre mot-clé.')}</div>`:list.map((p,i)=>{
     const c=cat(p.cat);
@@ -1168,6 +1233,13 @@ function renderProducts(){
 function setFilter(id){filter=id;renderTabs();renderProducts()}
 $('#q').addEventListener('input',e=>{qry=e.target.value.trim().toLowerCase();renderProducts()});
 $('#sort').addEventListener('change',e=>{sortBy=e.target.value;renderProducts()});
+document.addEventListener('click',e=>{
+  const c=e.target.closest('[data-age-clear]');
+  if(c){ageF='';renderAges();renderTabs();renderProducts();return}
+  const a=e.target.closest('[data-age]');if(!a)return;
+  ageF=ageF===a.dataset.age?'':a.dataset.age;renderAges();renderTabs();renderProducts();
+  if(ageF)document.getElementById('shop').scrollIntoView({behavior:'smooth'});
+});
 /* ============ PANIER ============ */
 let cart={},promoCode='';
 try{cart=JSON.parse(localStorage.getItem('tarwanoo_cart')||'{}')||{}}catch(e){cart={}}
