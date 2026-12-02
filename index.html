@@ -1354,8 +1354,8 @@ const waBase='https://wa.me/'+STORE.whatsapp;
 const pname=p=>lang==='ar'&&p.ar?p.ar[0]:p.name;
 const pdesc=p=>lang==='ar'&&p.ar?p.ar[1]:p.desc;
 const SITE='https://tarwanoo.com';
-const photoUrl=p=>SITE+'/photos/'+p.file+'.jpg';
-const askUrl=p=>waBase+'?text='+encodeURIComponent(tt(`Bonjour ${STORE.name} 👋\nJe voudrais connaître le prix de : ${p.name}\n📷 ${photoUrl(p)}`,`مرحبًا ${STORE.name} 👋\nمن فضلكم، ما هو سعر: ${pname(p)} (${p.name})؟\n📷 ${photoUrl(p)}`));
+const photoUrl=p=>SITE+'/?p='+p.file;
+const askUrl=p=>waBase+'?text='+encodeURIComponent(tt(`Bonjour ${STORE.name} 👋\nJe voudrais connaître le prix de : ${p.name}\n🔗 ${photoUrl(p)}`,`مرحبًا ${STORE.name} 👋\nمن فضلكم، ما هو سعر: ${pname(p)} (${p.name})؟\n🔗 ${photoUrl(p)}`));
 const vis=p=>p.img?`<img src="${p.img}" alt="${pname(p)}" loading="lazy">`:`<svg class="art" viewBox="0 0 200 200" aria-hidden="true"><use href="#a-${p.id}"/></svg>`;
 function setWa(){
   const m=encodeURIComponent(tt('Bonjour, j’aimerais avoir des informations sur vos produits.','مرحبًا، أرغب في الحصول على معلومات حول منتجاتكم.'));
@@ -2254,7 +2254,7 @@ bdGlow.addEventListener('click',function(e){
 });
 bdBuy.addEventListener('click',function(){
   if(bdBusy||slots.some(function(x){return!x}))return;
-  var lines=slots.map(function(id,k){var p=prod(id);return(k+1)+'. '+p.name+'\n📷 '+photoUrl(p)}).join('\n');
+  var lines=slots.map(function(id,k){var p=prod(id);return(k+1)+'. '+p.name+'\n🔗 '+photoUrl(p)}).join('\n');
   var msg=T2('Bonjour '+STORE.name+' 👋\nJe voudrais connaître le prix de ce pack de 3 articles :\n'+lines,'مرحبًا '+STORE.name+' 👋\nأريد معرفة سعر هذه الباقة من 3 قطع:\n'+lines);
   window.open(waBase+'?text='+encodeURIComponent(msg),'_blank','noopener');
 });
@@ -2370,5 +2370,5 @@ if(doc.readyState==='loading')doc.addEventListener('DOMContentLoaded',start);els
 })();
 
 </script>
-</body>
+<script>(function(){try{var q=new URLSearchParams(location.search).get("p");if(!q)return;function go(){var pp=P.find(function(x){return x.file===q});if(!pp)return;var sh=document.getElementById("shop");if(sh)sh.scrollIntoView();setTimeout(function(){openView(pp.id)},500)}if(document.readyState==="complete")setTimeout(go,600);else window.addEventListener("load",function(){setTimeout(go,900)})}catch(e){}})();</script></body>
 </html>
