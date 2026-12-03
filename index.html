@@ -374,7 +374,7 @@ html[lang=ar] .eyebrow{text-transform:none}
 [dir=rtl] .ic.ar{transform:scaleX(-1)}
 [dir=rtl] input[type=tel]{direction:ltr;text-align:right}
 [dir=rtl] .qv-points li::before{margin-right:0;margin-left:9px}
-[dir=rtl] #tDisc{direction:ltr;unicode-bidi:isolate}
+[dir=rtl] #tDisc{unicode-bidi:isolate}
 @media(max-width:900px){.vheader{grid-template-columns:1fr auto}.vright{position:relative;z-index:80}.langbtn{height:42px}}
 @media(max-width:560px){.langbtn .lang-txt,.sn-lang .lang-txt{display:none}.langbtn{padding:0 12px}.sn-lang{padding:9px 11px}}
 @media(max-width:560px){.vheader{gap:6px}.vlogo{font-size:15px;gap:7px;min-width:0}.vlogo svg{width:20px;height:20px}.vright{gap:6px}.vright .vcta{padding:0 11px;gap:6px;font-size:14px}.burger{width:40px;height:40px}.langbtn{height:40px;width:40px;padding:0}.vright .vcta{height:40px}}
@@ -488,7 +488,7 @@ html[lang=ar] .pks-cap{font-family:"Cairo",sans-serif}
 .pk-card.tilting{transition:transform .15s,box-shadow .15s;box-shadow:0 24px 40px -18px rgba(0,0,0,.55)}
 .pk-card:active{scale:.97}
 .pk-name{position:absolute;left:0;right:0;top:calc(22*var(--w));text-align:center;font-family:"Archivo Black","Inter",sans-serif;font-weight:400;text-transform:uppercase;font-size:calc(25*var(--w));line-height:1;color:#fbf7f2;pointer-events:none}
-html[lang=ar] .pk-name{font-family:"Cairo",sans-serif;font-weight:800;text-transform:none;line-height:1.2}
+html[lang=ar] .pk-name{font-family:"Cairo",sans-serif;font-weight:800;text-transform:none;line-height:1.15;font-size:calc(20*var(--w));top:calc(14*var(--w))}
 .pk-name span{display:block}
 .pk-bar{position:absolute;left:50%;top:calc(78*var(--w));width:calc(134*var(--w));height:calc(214*var(--w));transform:translateX(-50%) translateZ(30px)}
 .pk{position:absolute;inset:0;background:center/100% 100% no-repeat;filter:drop-shadow(0 calc(12*var(--w)) calc(12*var(--w)) rgba(30,18,40,.35));pointer-events:auto;cursor:pointer}
@@ -550,6 +550,7 @@ html[lang=ar] .bd-note{font-family:"Cairo",sans-serif}
   .pk-grid::-webkit-scrollbar{display:none}
   .pk-card{flex:0 0 min(68vw,300px);height:min(108vw,440px);border-radius:18px;scroll-snap-align:center}
   .pk-name{top:22px;font-size:min(8vw,30px)}
+  html[lang=ar] .pk-name{top:16px;font-size:min(6.4vw,24px)}
   .pk-bar{top:22%;height:60%;width:auto;aspect-ratio:1/1.6}
   .pk-add{left:50%;margin-left:-22px;bottom:14px;width:44px;height:44px}
   .bd{padding:80px 18px 90px}
@@ -618,7 +619,8 @@ html[lang=ar] .mq span{font-family:"Cairo",sans-serif;font-weight:800;text-trans
 .age-card:hover .age-ct b{transform:translateX(4px)}
 .tab.age-chip{color:var(--accent-ink);background:var(--warm);border-color:transparent}
 [dir=rtl] .age-card{text-align:right}
-[dir=rtl] .age-th{right:auto;left:22px;direction:ltr}
+[dir=rtl] .age-th{right:auto;left:10px;direction:ltr}
+[dir=rtl] .age-th img{margin-left:0;margin-right:-26px}
 [dir=rtl] .age-ct b{transform:scaleX(-1)}
 html[lang=ar] .age-unit,html[lang=ar] .age-ct{font-family:"Cairo",sans-serif;letter-spacing:0}
 @media(max-width:1060px){.age-grid{grid-template-columns:repeat(2,1fr)}}
@@ -1413,10 +1415,14 @@ const tt=(f,a)=>lang==='ar'?a:f;
 const $=s=>document.querySelector(s);
 const cat=id=>CATS.find(c=>c.id===id);
 const prod=id=>P.find(p=>p.id===id);
-const fmt=n=>{const v=Math.round(n).toLocaleString('fr-FR').replace(/[  ]/g,' ');return lang==='ar'?v+' درهم':v+' '+STORE.currency};
+/* RTL (arabe) : espaces insécables dans les nombres pour que « 2 400 » reste « 2 400 » (sinon l'ordre s'inverse) */
+const fmt=n=>{const v=Math.round(n).toLocaleString('fr-FR').replace(/[\u202f\u00a0]/g,' ');return lang==='ar'?v.replace(/ /g,'\u00a0')+'\u00a0\u062f\u0631\u0647\u0645':v+' '+STORE.currency};
+const fmtNeg=n=>(lang==='ar'?'\u200e-':'-')+fmt(n);
+const NUMX=/\d[\d.,]*(?:\s*[×x\-–\/]\s*\d[\d.,]*)+/g;
+const ltr=s=>lang==='ar'?String(s).replace(NUMX,m=>'\u2066'+m+'\u2069'):s;
 const waBase='https://wa.me/'+STORE.whatsapp;
 const pname=p=>lang==='ar'&&p.ar?p.ar[0]:p.name;
-const pdesc=p=>lang==='ar'&&p.ar?p.ar[1]:p.desc;
+const pdesc=p=>ltr(lang==='ar'&&p.ar?p.ar[1]:p.desc);
 const SITE='https://tarwanoo.com';
 const optOf=(p,i)=>p.opts?p.opts[i==null?(SEL[p.id]||0):i]:null;
 const oname=o=>lang==='ar'?o.na:o.n;
@@ -1547,7 +1553,7 @@ function renderCart(){
   }).join('');
   $('#tSub').textContent=fmt(t.sub);
   $('#rowDisc').style.display=t.disc>0?'':'none';
-  $('#tDisc').textContent='-'+fmt(t.disc);
+  $('#tDisc').textContent=fmtNeg(t.disc);
   $('#tShip').textContent=t.ship===0?tr('Offerte'):fmt(t.ship);
   $('#tTotal').textContent=fmt(t.total);
 }
@@ -1565,7 +1571,7 @@ function openModal(){
   $('#drawer').classList.remove('on');
   $('#mForm').style.display='';$('#mDone').style.display='none';
   const nTxt=tt(`${t.n} article${t.n>1?'s':''}`,`${t.n} ${t.n>1?'منتجات':'منتج'}`);
-  $('#recap').innerHTML=`<div class="line" style="margin-top:0"><span>${nTxt}</span><span>${fmt(t.sub)}</span></div>`+(t.disc>0?`<div class="line"><span>${tr('Réduction')} (${promoCode})</span><span class="ok" dir="ltr">-${fmt(t.disc)}</span></div>`:'')+`<div class="line"><span>${tr('Livraison')}</span><span>${t.ship===0?tr('Offerte'):fmt(t.ship)}</span></div><div class="line total" style="margin:10px 0 0;padding-top:10px;font-size:16px"><span>${tr('Total à payer à la livraison')}</span><span>${fmt(t.total)}</span></div>`;
+  $('#recap').innerHTML=`<div class="line" style="margin-top:0"><span>${nTxt}</span><span>${fmt(t.sub)}</span></div>`+(t.disc>0?`<div class="line"><span>${tr('Réduction')} (${promoCode})</span><span class="ok">${fmtNeg(t.disc)}</span></div>`:'')+`<div class="line"><span>${tr('Livraison')}</span><span>${t.ship===0?tr('Offerte'):fmt(t.ship)}</span></div><div class="line total" style="margin:10px 0 0;padding-top:10px;font-size:16px"><span>${tr('Total à payer à la livraison')}</span><span>${fmt(t.total)}</span></div>`;
   $('#modal').classList.add('on');$('#ov').classList.add('on');lock(true);
 }
 function closeModal(keep){$('#modal').classList.remove('on');if(!keep){$('#ov').classList.remove('on');lock(false)}}
@@ -1633,14 +1639,14 @@ $('#form').addEventListener('submit',e=>{
   const shipTxt=t.ship===0?tr('Offerte'):fmt(t.ship);
   const msg=(lang==='ar'?[`مرحبًا ${STORE.name}، أرغب في تقديم الطلب التالي:`,'',...lines,'',
     `المجموع الفرعي: ${fmt(t.sub)}`,
-    ...(t.disc>0?[`الخصم (${promoCode}): -${fmt(t.disc)}`]:[]),
+    ...(t.disc>0?[`الخصم (${promoCode}): ${fmtNeg(t.disc)}`]:[]),
     `التوصيل: ${shipTxt}`,
     `المجموع المطلوب عند الاستلام: ${fmt(t.total)}`,'',
     `الاسم: ${f.name.value.trim()}`,`الهاتف: ${f.phone.value.trim()}`,`المدينة: ${f.city.value.trim()}`,`العنوان: ${f.addr.value.trim()}`,
     ...(note?[`ملاحظة: ${note}`]:[])]
   :[`Bonjour ${STORE.name}, je souhaite passer commande :`,'',...lines,'',
     `Sous-total : ${fmt(t.sub)}`,
-    ...(t.disc>0?[`Réduction (${promoCode}) : -${fmt(t.disc)}`]:[]),
+    ...(t.disc>0?[`Réduction (${promoCode}) : ${fmtNeg(t.disc)}`]:[]),
     `Livraison : ${shipTxt}`,
     `TOTAL à payer à la livraison : ${fmt(t.total)}`,'',
     `Nom : ${f.name.value.trim()}`,`Téléphone : ${f.phone.value.trim()}`,`Ville : ${f.city.value.trim()}`,`Adresse : ${f.addr.value.trim()}`,
