@@ -1378,7 +1378,7 @@ const $=s=>document.querySelector(s);
 const cat=id=>CATS.find(c=>c.id===id);
 const prod=id=>P.find(p=>p.id===id);
 /* RTL (arabe) : espaces insécables dans les nombres pour que « 2 400 » reste « 2 400 » (sinon l'ordre s'inverse) */
-const fmt=n=>{const v=Math.round(n).toLocaleString('fr-FR').replace(/[\u202f\u00a0]/g,' ');return lang==='ar'?v.replace(/ /g,'\u00a0'):v};
+const fmt=n=>{const v=Math.round(n).toLocaleString('fr-FR').replace(/[\u202f\u00a0]/g,' ');const r=lang==='ar'?v.replace(/ /g,'\u00a0'):v;return r+'\u00a0'+STORE.currency};
 const fmtNeg=n=>(lang==='ar'?'\u200e-':'-')+fmt(n);
 const NUMX=/\d[\d.,]*(?:\s*[×x\-–\/]\s*\d[\d.,]*)+/g;
 const ltr=s=>lang==='ar'?String(s).replace(NUMX,m=>'\u2066'+m+'\u2069'):s;
