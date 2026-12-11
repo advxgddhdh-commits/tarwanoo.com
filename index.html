@@ -1053,6 +1053,9 @@ html.intro-on .hx-cat{animation-delay:calc(var(--d,0s) + 1.9s)}
 
 <script>
 /* ============ CONFIGURATION (à modifier) ============ */
+/* ============ ESPACE ADMIN (Supabase) ============ */
+window.TWCFG={supabase:{url:'https://vprswjieevwuemhtxrfp.supabase.co',anonKey:'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZwcnN3amllZXZ3dWVtaHR4cmZwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY5MzYyNTEsImV4cCI6MjExMjUxMjI1MX0.aDU6Fv0GnwK2LaO7vcN5qzon0y1-MMfJtAnS8fiOvqY'},adminPath:'gestion-twn-4h8'};
+window.__shopLoading=!!(window.TWCFG.supabase.url&&window.TWCFG.supabase.anonKey);
 const STORE={
   name:'Tarwanoo',
   whatsapp:'212661762885',   // 06 61 76 28 85 en format international (sans +)
@@ -1417,7 +1420,7 @@ const fmt=n=>{const v=Math.round(n).toLocaleString('fr-FR').replace(/[\u202f\u00
 const fmtNeg=n=>(lang==='ar'?'\u200e-':'-')+fmt(n);
 const NUMX=/\d[\d.,]*(?:\s*[×x\-–\/]\s*\d[\d.,]*)+/g;
 const ltr=s=>lang==='ar'?String(s).replace(NUMX,m=>'\u2066'+m+'\u2069'):s;
-const waBase='https://wa.me/'+STORE.whatsapp;
+let waBase='https://wa.me/'+STORE.whatsapp;
 const pname=p=>lang==='ar'&&p.ar?p.ar[0]:p.name;
 const pdesc=p=>ltr(lang==='ar'&&p.ar?p.ar[1]:p.desc);
 const SITE='https://tarwanoo.com';
@@ -1496,6 +1499,7 @@ function renderTabs(){
   $('#tabs').innerHTML=all.map(c=>`<button class="tab${c.id===filter?' on':''}" data-filter="${c.id}">${tr(c.label)}</button>`).join('')+(ageF?`<button class="tab age-chip" data-age-clear>${tr('Âge')} : <span dir="ltr">${(a=>a.n)(AGES.find(a=>a.id===ageF))}</span> ${(a=>tt(a.u,a.ua))(AGES.find(a=>a.id===ageF))} ✕</button>`:'');
 }
 function renderProducts(){
+  if(window.__shopLoading){$('#pg').innerHTML='<div class="noresult">&hellip;</div>';return}
   let list=P.filter(p=>(filter==='all'||p.cat===filter)&&(!ageF||p.age.includes(ageF))&&(!qry||(p.name+' '+p.desc+' '+p.ar.join(' ')+' '+cat(p.cat).label+' '+tr(cat(p.cat).label)).toLowerCase().includes(qry)));
   if(sortBy==='asc')list=list.slice().sort((a,b)=>(a.price==null?1e9:a.price)-(b.price==null?1e9:b.price));else if(sortBy==='desc')list=list.slice().sort((a,b)=>(b.price==null?-1:b.price)-(a.price==null?-1:a.price));
   $('#pg').innerHTML=!list.length?`<div class="noresult">${tr('Aucun produit trouvé. Essayez un autre mot-clé.')}</div>`:list.map((p,i)=>cardHTML(p,i)).join('');
@@ -1531,7 +1535,7 @@ document.addEventListener('click',e=>{
 /* ============ PANIER ============ */
 let cart={},promoCode='';
 try{cart=JSON.parse(localStorage.getItem('tarwanoo_cart')||'{}')||{}}catch(e){cart={}}
-Object.keys(cart).forEach(k=>{const p=prod(parseInt(k));if(!p||p.price==null)delete cart[k]});
+window.__twStash={};Object.keys(cart).forEach(k=>{const p=prod(parseInt(k));if(!p||p.price==null){if(window.__shopLoading&&parseInt(k)>=1000)window.__twStash[k]=cart[k];delete cart[k]}});
 const save=()=>{try{localStorage.setItem('tarwanoo_cart',JSON.stringify(cart))}catch(e){}};
 function totals(){
   let sub=0,n=0;
@@ -1696,6 +1700,571 @@ first=false;
   addEventListener('scroll',sc,{passive:true});sc();
 })();
 </script>
+
+<script>
+/* Tarwanoo : produits, logo, couleurs et réglages modifiables + espace admin caché.
+   L'espace admin n'est accessible que par l'adresse secrète (TWCFG.adminPath). Aucun lien visible.
+   La vraie protection est côté Supabase (règles RLS + table shop_admins) : voir supabase-shop.sql. */
+(() => {
+  const CFG = window.TWCFG || {}, SB = CFG.supabase || {};
+  const enabled = !!(SB.url && SB.anonKey);
+  const base = (SB.url || '').replace(/\/+$/, '');
+  const PATH = '#' + (CFG.adminPath || 'gestion-twn-4h8');
+  const SKEY = 'tw_admin_session', CKEY = 'tw_site_cache';
+  const ORIG = P.slice();                 // produits d'origine (écrits dans la page)
+  const ORIG_ID = new Set(ORIG.map(p => p.id));
+  const DEFAULT_THEME = { accent: '#5df0a8', gold: '#c99a3a', hero1: '#5b4bff', hero2: '#ff5f9e', bg: '#f8f7fd' };
+  const DEFAULT_SET = { whatsapp: '06 61 76 28 85', shipping: String(STORE.shipping), free_from: String(STORE.freeFrom),
+    promo_code: Object.keys(STORE.promos)[0] || '', promo_pct: String(Math.round((Object.values(STORE.promos)[0] || 0) * 100)) };
+  const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
+
+  /* ================= session & API (sans SDK) ================= */
+  const store = {
+    get() { try { return JSON.parse(localStorage.getItem(SKEY) || 'null'); } catch (e) { return null; } },
+    set(s) { try { if (s) localStorage.setItem(SKEY, JSON.stringify(s)); else localStorage.removeItem(SKEY); } catch (e) {} }
+  };
+  const keep = j => ({ access_token: j.access_token, refresh_token: j.refresh_token,
+    expires_at: j.expires_at || (Math.floor(Date.now() / 1000) + (j.expires_in || 3600)), email: (j.user && j.user.email) || '' });
+  async function authCall(grant, payload) {
+    const r = await fetch(base + '/auth/v1/token?grant_type=' + grant, { method: 'POST', headers: { apikey: SB.anonKey, 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+    let j = {}; try { j = await r.json(); } catch (e) {}
+    if (!r.ok) { const e = new Error(j.error_description || j.msg || j.message || ('HTTP ' + r.status)); e.status = r.status; throw e; }
+    return j;
+  }
+  async function token() {
+    let s = store.get(); if (!s) return null;
+    if (s.expires_at - 60 > Date.now() / 1000) return s.access_token;
+    try { s = keep(await authCall('refresh_token', { refresh_token: s.refresh_token })); store.set(s); return s.access_token; }
+    catch (e) { store.set(null); return null; }
+  }
+  async function signIn(email, pw) { store.set(keep(await authCall('password', { email, password: pw }))); }
+  async function rest(path, opt) {
+    opt = opt || {};
+    const h = { apikey: SB.anonKey }; let tk = null;
+    if (opt.auth) { tk = await token(); if (!tk) { const e = new Error('Session expirée'); e.status = 401; throw e; } }
+    if (tk) h.Authorization = 'Bearer ' + tk; else if (/^eyJ/.test(SB.anonKey)) h.Authorization = 'Bearer ' + SB.anonKey;
+    if (opt.body !== undefined) h['Content-Type'] = 'application/json';
+    if (opt.prefer) h.Prefer = opt.prefer;
+    const r = await fetch(base + '/rest/v1/' + path, { method: opt.method || 'GET', headers: h, body: opt.body !== undefined ? JSON.stringify(opt.body) : undefined });
+    if (!r.ok) { let m = ''; try { const j = await r.json(); m = j.message || j.hint || ''; } catch (e) {} const e = new Error(m || ('HTTP ' + r.status)); e.status = r.status; throw e; }
+    const t = await r.text(); return t ? JSON.parse(t) : null;
+  }
+
+  /* ================= couleurs ================= */
+  const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+  const toHex = a => '#' + a.map(v => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('');
+  const mix = (a, b, t) => { const x = rgb(a), y = rgb(b); return toHex(x.map((v, i) => v + (y[i] - v) * t)); };
+  const rgba = (h, a) => 'rgba(' + rgb(h).join(',') + ',' + a + ')';
+  const lum = h => { const [r, g, b] = rgb(h).map(v => { v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }); return .2126 * r + .7152 * g + .0722 * b; };
+  const inkOn = h => lum(h) > .4 ? '#10131f' : '#ffffff';
+  const isHex = v => /^#[0-9a-f]{6}$/i.test(v || '');
+  function themeCSS(t) {
+    const a = t.accent, a2 = mix(a, '#000000', .16), aTxt = mix(a, '#000000', .4);
+    const g = t.gold, gl = mix(g, '#ffffff', .68), gm = mix(g, '#ffffff', .2), gk = inkOn(g);
+    const h1 = t.hero1, h2 = t.hero2, bg = t.bg;
+    return `:root{--accent:${a};--accent-2:${a2};--accent-ink:${inkOn(a)};--bg:${bg};--bg-2:${mix(bg, '#000000', .03)}}
+.eyebrow{color:${aTxt}!important}
+.card-icon{color:${aTxt};background:${rgba(a, .14)};border-color:${rgba(a, .3)}}
+.btn-primary{box-shadow:0 10px 30px -8px ${rgba(a, .55)},inset 0 1px 0 rgba(255,255,255,.4)}
+.btn-primary:hover{box-shadow:0 16px 38px -8px ${rgba(a, .7)}}
+.hx-actions .vb-solid{background:linear-gradient(180deg,${gl} 0%,${gm} 55%,${g} 100%);border:1px solid ${gl};color:${gk};box-shadow:0 14px 34px -12px ${rgba(g, .65)},inset 0 1px 0 rgba(255,255,255,.7)}
+.hx-actions .vb-solid:hover{background:linear-gradient(180deg,${mix(g, '#ffffff', .8)} 0%,${mix(g, '#ffffff', .3)} 55%,${mix(g, '#000000', .06)} 100%);box-shadow:0 18px 40px -12px ${rgba(g, .8)},inset 0 1px 0 rgba(255,255,255,.8)}
+.hx-pill b{background:linear-gradient(180deg,${gl},${g});color:${gk}}
+.vh1.hx-h1 em{background:linear-gradient(95deg,${gl} 0%,${mix(h2, '#ffffff', .55)} 55%,${mix(h1, '#ffffff', .62)} 100%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent}
+.tab.on{color:${gl}!important}
+.hx-aurora i:nth-child(1){background:${h1}}
+.hx-aurora i:nth-child(2){background:${h2}}
+.hx-aurora i:nth-child(3){background:${g}}
+html,body{background:${bg}!important}
+.site-bg{background:linear-gradient(180deg,${mix(bg, '#ffffff', .6)} 0%,${bg} 45%,${mix(bg, '#000000', .04)} 100%)!important}`;
+  }
+  function applyTheme(t) {
+    const full = Object.assign({}, DEFAULT_THEME);
+    Object.keys(DEFAULT_THEME).forEach(k => { if (t && isHex(t[k])) full[k] = t[k]; });
+    let st = document.getElementById('tw-theme');
+    const isDefault = Object.keys(DEFAULT_THEME).every(k => full[k].toLowerCase() === DEFAULT_THEME[k].toLowerCase());
+    if (isDefault) { if (st) st.remove(); return full; }
+    if (!st) { st = document.createElement('style'); st.id = 'tw-theme'; document.head.appendChild(st); }
+    st.textContent = themeCSS(full); return full;
+  }
+
+  /* ================= logo ================= */
+  const logoCss = document.createElement('style');
+  logoCss.textContent = `.tw-img{display:block;height:46px;width:auto;max-width:210px;object-fit:contain}
+.vlogo .tw-img{height:50px}.sn-logo .tw-img{height:36px}.ft-logo .tw-img{height:64px}.intro .tw-img{height:96px;max-width:70vw}
+@media(max-width:560px){.vlogo .tw-img{height:38px;max-width:150px}}`;
+  document.head.appendChild(logoCss);
+  function applyLogo(src) {
+    document.querySelectorAll('.tw').forEach(w => {
+      let img = w.parentNode.querySelector(':scope > .tw-img');
+      if (!src) { if (img) img.remove(); w.style.display = ''; return; }
+      if (!img) { img = document.createElement('img'); img.className = 'tw-img'; img.alt = STORE.name; w.insertAdjacentElement('afterend', img); }
+      if (img.getAttribute('src') !== src) img.src = src;
+      w.style.display = 'none';
+    });
+    let fav = document.querySelector('link[rel="icon"]');
+    if (fav) { if (!fav.__orig) fav.__orig = fav.href; fav.href = src || fav.__orig; }
+  }
+
+  /* ================= réglages boutique ================= */
+  const digits = s => String(s || '').replace(/\D/g, '');
+  const toWa = s => { const d = digits(s); return d.startsWith('212') ? d : d.startsWith('0') ? '212' + d.slice(1) : d ? '212' + d : ''; };
+  function applySettings(m) {
+    m = m || {};
+    const wa = toWa(m.whatsapp);
+    if (wa) { STORE.whatsapp = wa; waBase = 'https://wa.me/' + wa; }
+    if (m.shipping !== undefined && m.shipping !== '' && !isNaN(+m.shipping)) STORE.shipping = +m.shipping;
+    if (m.free_from !== undefined && m.free_from !== '' && !isNaN(+m.free_from)) STORE.freeFrom = +m.free_from;
+    if (m.promo_code !== undefined) {
+      const c = String(m.promo_code).trim().toUpperCase(), pct = +m.promo_pct;
+      STORE.promos = (c && pct > 0 && pct <= 90) ? { [c]: pct / 100 } : {};
+    }
+    const bg = isHex(m.bg) ? m.bg : null;
+    applyTheme({ accent: m.accent, gold: m.gold, hero1: m.hero1, hero2: m.hero2, bg });
+    applyLogo(m.logo || '');
+  }
+  const cacheGet = () => { try { return JSON.parse(localStorage.getItem(CKEY) || 'null'); } catch (e) { return null; } };
+  const cachePut = m => { try { localStorage.setItem(CKEY, JSON.stringify(m)); } catch (e) { try { const c = Object.assign({}, m); delete c.logo; localStorage.setItem(CKEY, JSON.stringify(c)); } catch (e2) {} } };
+
+  /* ================= produits ================= */
+  const origImage = o => o.img || (o.opts && o.opts[0] && o.opts[0].img) || o.cut || '';
+  // Modèle "formulaire" d'un produit = valeurs d'origine + éventuelles modifications enregistrées
+  function model(orig, row) {
+    const m = orig ? {
+      id: orig.id, seed: true, name: orig.name, name_ar: (orig.ar && orig.ar[0]) || '', descr: orig.desc || '', descr_ar: (orig.ar && orig.ar[1]) || '',
+      cat: orig.cat, price: orig.pr != null ? orig.pr : (orig.price != null ? orig.price : null), old: orig.old || null, badge: orig.badge || '',
+      age: (orig.age || []).slice(), image: origImage(orig), visible: true, row: false, changed: false
+    } : { id: row.id, seed: false, name: '', name_ar: '', descr: '', descr_ar: '', cat: CATS[0].id, price: null, old: null, badge: '', age: [], image: '', visible: true, row: true, changed: false };
+    if (row) {
+      m.row = true; m.changed = !!row.image;
+      ['name', 'name_ar', 'descr', 'descr_ar', 'cat', 'price', 'old', 'visible'].forEach(k => { if (row[k] !== undefined && row[k] !== null) m[k] = row[k]; });
+      if (row.price === null) m.price = null;           // « prix sur demande » enregistré
+      if (row.old === null) m.old = null;
+      m.badge = row.badge || '';
+      if (Array.isArray(row.age)) m.age = row.age;
+      if (row.image) m.image = row.image;
+    }
+    return m;
+  }
+  function toProduct(m, orig) {
+    const p = Object.assign({}, orig || {});
+    p.id = m.id; p.name = m.name; p.desc = m.descr; p.ar = [m.name_ar || m.name, m.descr_ar || m.descr];
+    p.cat = CATS.some(c => c.id === m.cat) ? m.cat : (orig ? orig.cat : CATS[0].id);
+    if (m.price != null) { p.price = m.price; p.pr = m.price; } else { delete p.price; delete p.pr; }
+    if (m.old != null && m.price != null && m.old > m.price) p.old = m.old; else delete p.old;
+    if (m.badge) p.badge = m.badge; else delete p.badge;
+    p.age = m.age || [];
+    if (!orig) p.file = 'p' + m.id;
+    if (m.image && (!orig || m.changed)) { p.img = m.image; p.cover = m.image; p.cut = m.image; }
+    return p;
+  }
+  function buildProducts(rows) {
+    const byId = new Map((rows || []).map(r => [Number(r.id), r]));
+    const mine = [], news = [];
+    ORIG.forEach(o => {
+      const r = byId.get(o.id);
+      if (!r) { mine.push(o); return; }
+      const m = model(o, r); if (m.visible === false) return;
+      mine.push(toProduct(m, o));
+    });
+    (rows || []).filter(r => !ORIG_ID.has(Number(r.id)) && r.visible !== false && r.image)
+      .sort((a, b) => String(b.created_at || '').localeCompare(String(a.created_at || '')) || b.id - a.id)
+      .forEach(r => news.push(toProduct(model(null, r), null)));
+    return news.concat(mine);
+  }
+  function refreshShop() {
+    if (window.__twStash) { Object.assign(cart, window.__twStash); window.__twStash = null; }
+    Object.keys(cart).forEach(k => { const p = prod(parseInt(k)); if (!p || p.price == null) delete cart[k]; });
+    try { save(); } catch (e) {}
+    if ($('#qview').classList.contains('on') && !prod(qvId)) closeAll();
+    applyLang();
+  }
+  async function loadSite() {
+    if (!enabled) return;
+    try {
+      const [rows, sets] = await Promise.all([rest('shop_products?select=*'), rest('shop_settings?select=key,value')]);
+      const m = {}; (sets || []).forEach(s => { m[s.key] = s.value; });
+      window.__shopLoading = false;
+      P.length = 0; buildProducts(rows).forEach(p => P.push(p));
+      applySettings(m); cachePut(m); refreshShop();
+    } catch (e) {
+      console.error('Tarwanoo : chargement impossible, produits d’origine conservés', e);
+      window.__shopLoading = false; P.length = 0; ORIG.forEach(p => P.push(p)); refreshShop();
+    }
+  }
+  if (enabled) { const c = cacheGet(); if (c) applySettings(c); }
+  window.TW = { enabled, rest, store, signIn, token, loadSite };
+
+  /* ================= espace admin ================= */
+  const css = document.createElement('style');
+  css.textContent = `
+  .twa{position:fixed;inset:0;z-index:100000;overflow-y:auto;background:#f4f2fb;color:#171a30;font-family:'Inter',system-ui,sans-serif;padding:clamp(16px,3.5vw,44px);-webkit-font-smoothing:antialiased}
+  .twa[hidden]{display:none}
+  .twa *{box-sizing:border-box}
+  .twa-in{max-width:960px;margin-inline:auto}
+  .twa h1{font-size:clamp(1.4rem,3vw,1.9rem);font-weight:800;letter-spacing:-.02em}
+  .twa h2{font-size:1.3rem;font-weight:800;margin-bottom:6px}
+  .twa h3{font-size:1.02rem;font-weight:700}
+  .twa p{color:#586180;line-height:1.55}
+  .twa-top{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-bottom:16px}
+  .twa-btns{display:flex;flex-wrap:wrap;gap:8px}
+  .twa-b{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:42px;padding:0 20px;border-radius:999px;border:1px solid #cfd3ea;background:#fff;color:#171a30;font:600 .9rem 'Inter',sans-serif;cursor:pointer}
+  .twa-b:hover{border-color:#171a30}
+  .twa-b.pri{background:#171a30;border-color:#171a30;color:#fff}
+  .twa-b.dng{color:#c0263f;border-color:#efb8c1}
+  .twa-b.sm{min-height:34px;padding:0 14px;font-size:.82rem}
+  .twa-b:disabled{opacity:.5;cursor:default}
+  .twa-tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+  .twa-tab{min-height:40px;padding:0 20px;border-radius:999px;border:1px solid #cfd3ea;background:transparent;color:#586180;font:700 .9rem 'Inter',sans-serif;cursor:pointer}
+  .twa-tab[aria-selected="true"]{background:#171a30;border-color:#171a30;color:#fff}
+  .twa-card{background:#fff;border:1px solid #e1e4f3;border-radius:22px;padding:clamp(18px,3vw,30px);box-shadow:0 16px 40px -28px rgba(50,60,120,.4)}
+  .twa-card.narrow{max-width:440px;margin:9vh auto 0}
+  .twa-f{display:grid;gap:6px;margin-top:16px}
+  .twa-f label{font-size:.83rem;font-weight:700;color:#3b4270}
+  .twa-f input:not([type=checkbox]):not([type=color]):not([type=file]),.twa-f textarea,.twa-f select{width:100%;padding:11px 13px;border-radius:12px;border:1px solid #cfd3ea;background:#fff;color:#171a30;font:400 1rem 'Inter',sans-serif;line-height:1.45}
+  .twa-f textarea{resize:vertical;min-height:84px}
+  .twa-f small{color:#7b84a2;font-size:.8rem;line-height:1.45}
+  .twa-row{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media(max-width:620px){.twa-row{grid-template-columns:1fr}}
+  .twa-msg{margin-top:14px;min-height:1.3em;font-size:.9rem;color:#586180}
+  .twa-msg.err{color:#c0263f}.twa-msg.ok{color:#0b8f5c}
+  .twa-bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:14px}
+  .twa-bar input,.twa-bar select{padding:10px 13px;border-radius:12px;border:1px solid #cfd3ea;background:#fff;font:400 .95rem 'Inter',sans-serif;color:#171a30;min-width:0}
+  .twa-bar input{flex:1 1 200px}
+  .twa-list{display:grid;gap:10px}
+  .twa-item{display:grid;grid-template-columns:64px 1fr auto;gap:12px 14px;align-items:center;padding:10px 12px;border:1px solid #e1e4f3;border-radius:16px;background:#fbfaff}
+  @media(max-width:620px){.twa-item{grid-template-columns:56px 1fr}.twa-item .twa-acts{grid-column:1/-1}}
+  .twa-th{width:64px;height:64px;border-radius:12px;background:#eceff6;display:grid;place-items:center;overflow:hidden}
+  .twa-th img{width:100%;height:100%;object-fit:contain}
+  .twa-item small{display:block;color:#7b84a2;margin-top:3px}
+  .twa-acts{display:flex;gap:6px;flex-wrap:wrap}
+  .twa-bdg{display:inline-block;margin-inline-start:8px;padding:1px 9px;border-radius:999px;background:#ffe3e8;color:#c0263f;font:700 .7rem 'Inter',sans-serif;vertical-align:middle}
+  .twa-bdg.mod{background:#e3ecff;color:#2f4fc4}.twa-bdg.new{background:#dcf7e9;color:#0b8f5c}
+  .twa-img{margin-top:8px;display:grid;gap:10px;justify-items:start}
+  .twa-img img{max-width:240px;width:100%;border-radius:12px;border:1px solid #e1e4f3;background:#eceff6}
+  .twa-img img.logo{background:linear-gradient(135deg,#fff 50%,#e9e6f5 50%);padding:8px}
+  .twa-colors{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;margin-top:6px}
+  .twa-col{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid #e1e4f3;border-radius:14px;background:#fbfaff}
+  .twa-col input[type=color]{width:44px;height:44px;border:0;padding:0;border-radius:10px;background:none;cursor:pointer}
+  .twa-col span{font-size:.85rem;font-weight:700;color:#3b4270}.twa-col small{display:block;font-weight:400;color:#7b84a2}
+  .twa-pre{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+  .twa-pal{display:inline-flex;align-items:center;gap:8px;min-height:38px;padding:0 14px 0 8px;border-radius:999px;border:1px solid #cfd3ea;background:#fff;font:600 .85rem 'Inter',sans-serif;cursor:pointer;color:#171a30}
+  .twa-pal i{display:inline-flex}.twa-pal i b{width:16px;height:16px;border-radius:50%;margin-inline-end:-5px;border:2px solid #fff}
+  .twa-check{display:inline-flex;gap:8px;align-items:center;font-weight:400!important;color:#171a30!important}
+  .twa-ages{display:flex;flex-wrap:wrap;gap:14px}
+  .twa-pill{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 14px);z-index:99990;padding:9px 16px;border-radius:999px;background:#171a30;color:#fff;font:700 .82rem 'Inter',sans-serif;text-decoration:none;box-shadow:0 10px 30px -10px rgba(0,0,0,.5)}
+  body.twa-open{overflow:hidden}
+  `;
+  document.head.appendChild(css);
+  const root = el('div', 'twa'); root.hidden = true; root.setAttribute('role', 'dialog'); root.setAttribute('aria-modal', 'true'); root.setAttribute('aria-label', 'Espace admin'); root.setAttribute('data-lenis-prevent', '');
+  document.body.appendChild(root);
+  const pill = el('a', 'twa-pill', 'Espace admin'); pill.href = PATH; pill.hidden = true; document.body.appendChild(pill);
+  const syncPill = () => { pill.hidden = !(enabled && store.get()) || !root.hidden; };
+
+  const clear = () => { root.textContent = ''; root.scrollTop = 0; };
+  const inner = () => { clear(); const w = el('div', 'twa-in'); root.appendChild(w); return w; };
+  const field = (label, control, hint) => {
+    const w = el('div', 'twa-f'), l = el('label', '', label);
+    if (!control.id) control.id = 'twa-' + Math.random().toString(36).slice(2, 8);
+    l.htmlFor = control.id; w.appendChild(l); w.appendChild(control); if (hint) w.appendChild(el('small', '', hint)); return w;
+  };
+  const input = (type, val) => { const i = el('input'); i.type = type; i.value = val == null ? '' : val; return i; };
+  const area = (val, rows) => { const t = el('textarea'); t.rows = rows || 3; t.value = val || ''; return t; };
+  const msg = () => { const m = el('p', 'twa-msg'); m.setAttribute('role', 'status'); m.setAttribute('aria-live', 'polite'); return m; };
+  const say = (m, text, kind) => { m.textContent = text; m.className = 'twa-msg' + (kind ? ' ' + kind : ''); };
+  const btn = (text, cls, fn) => { const b = el('button', 'twa-b ' + (cls || ''), text); b.type = 'button'; if (fn) b.onclick = fn; return b; };
+  const numOrNull = v => { v = String(v).trim().replace(',', '.'); if (v === '') return null; const n = Math.round(+v); return isNaN(n) || n < 0 ? NaN : n; };
+  const explain = e => {
+    if (e && e.status === 401) return 'Session expirée ou accès refusé. Reconnectez-vous.';
+    if (e && e.status === 403) return 'Accès refusé : ce compte n’est pas autorisé à modifier la boutique.';
+    if (e && (e.status === 400 || e.status === 422) && /invalid|credential/i.test(e.message)) return 'E-mail ou mot de passe incorrect.';
+    if (e && e.message === 'Failed to fetch') return 'Pas de connexion internet. Réessayez.';
+    return 'Une erreur est survenue : ' + (e && e.message ? e.message : 'inconnue');
+  };
+  const expired = e => { if (e && (e.status === 401 || e.status === 403)) { store.set(null); syncPill(); viewLogin(explain(e)); return true; } return false; };
+  const closeAdmin = () => { location.hash = '#top'; };
+
+  /* photo réduite côté navigateur (reste légère, transparence conservée) */
+  function shrink(file, o) {
+    o = Object.assign({ max: 760, limit: 130000 }, o || {});
+    return new Promise((res, rej) => {
+      const fr = new FileReader();
+      fr.onerror = () => rej(new Error('Lecture de l’image impossible.'));
+      fr.onload = () => {
+        const im = new Image();
+        im.onerror = () => rej(new Error('Ce fichier n’est pas une image valide.'));
+        im.onload = () => {
+          const k = Math.min(1, o.max / Math.max(im.width, im.height));
+          const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(im.width * k)); c.height = Math.max(1, Math.round(im.height * k));
+          c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+          let q = .86, out = c.toDataURL('image/webp', q);
+          if (!out.startsWith('data:image/webp')) { out = c.toDataURL('image/jpeg', q); }
+          const mime = out.startsWith('data:image/webp') ? 'image/webp' : 'image/jpeg';
+          while (out.length > o.limit && q > .4) { q -= .08; out = c.toDataURL(mime, q); }
+          if (out.length > o.limit * 1.6) { const k2 = Math.sqrt(o.limit * 1.3 / out.length); c.width = Math.round(c.width * k2); c.height = Math.round(c.height * k2); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); out = c.toDataURL(mime, .75); }
+          res(out);
+        };
+        im.src = fr.result;
+      };
+      fr.readAsDataURL(file);
+    });
+  }
+
+  /* ---------- accès ---------- */
+  function viewDisabled() {
+    const w = inner(), c = el('div', 'twa-card narrow');
+    c.appendChild(el('h2', '', 'Espace admin non activé'));
+    c.appendChild(el('p', '', 'La base de données n’est pas reliée au site (TWCFG.supabase).'));
+    const b = btn('Retour au site', 'pri', closeAdmin); b.style.marginTop = '20px'; c.appendChild(b); w.appendChild(c);
+  }
+  function viewLogin(note) {
+    const w = inner(), c = el('form', 'twa-card narrow'); c.noValidate = true;
+    c.appendChild(el('h2', '', 'Espace admin')); c.appendChild(el('p', '', 'Connectez-vous pour gérer la boutique.'));
+    const em = input('email'); em.autocomplete = 'username'; const pw = input('password'); pw.autocomplete = 'current-password';
+    c.appendChild(field('Adresse e-mail', em)); c.appendChild(field('Mot de passe', pw));
+    const m = msg(); c.appendChild(m); if (note) say(m, note, 'err');
+    const row = el('div', 'twa-btns'); row.style.marginTop = '18px';
+    const go = el('button', 'twa-b pri', 'Se connecter'); go.type = 'submit'; row.appendChild(go); row.appendChild(btn('Retour au site', '', closeAdmin)); c.appendChild(row);
+    c.addEventListener('submit', async ev => {
+      ev.preventDefault();
+      if (!em.value.trim() || !pw.value) { say(m, 'Saisissez votre e-mail et votre mot de passe.', 'err'); return; }
+      go.disabled = true; say(m, 'Connexion…');
+      try { await signIn(em.value.trim(), pw.value); syncPill(); viewProducts(); } catch (e) { say(m, explain(e), 'err'); go.disabled = false; }
+    });
+    w.appendChild(c); em.focus();
+  }
+  function shell(active) {
+    const w = inner(), top = el('div', 'twa-top'); top.appendChild(el('h1', '', 'Gérer la boutique'));
+    const bs = el('div', 'twa-btns');
+    bs.appendChild(btn('Voir le site', '', closeAdmin));
+    bs.appendChild(btn('Se déconnecter', '', () => { store.set(null); syncPill(); viewLogin(); }));
+    top.appendChild(bs); w.appendChild(top);
+    const tabs = el('div', 'twa-tabs'); tabs.setAttribute('role', 'tablist');
+    [['products', 'Produits', () => viewProducts()], ['look', 'Logo & couleurs', () => viewLook()], ['set', 'Réglages', () => viewSettings()]].forEach(([k, label, fn]) => {
+      const b = el('button', 'twa-tab', label); b.type = 'button'; b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', String(k === active)); b.onclick = fn; tabs.appendChild(b);
+    });
+    w.appendChild(tabs); const card = el('div', 'twa-card'); w.appendChild(card); return card;
+  }
+
+  /* ---------- PRODUITS ---------- */
+  let listState = { q: '', cat: 'all' };
+  async function viewProducts(flash) {
+    const card = shell('products');
+    const bar = el('div', 'twa-bar');
+    const q = el('input'); q.type = 'search'; q.placeholder = 'Rechercher un produit…'; q.value = listState.q; q.setAttribute('aria-label', 'Rechercher');
+    const sel = el('select'); sel.setAttribute('aria-label', 'Catégorie');
+    [{ id: 'all', label: 'Toutes les catégories' }].concat(CATS).forEach(c => { const o = el('option', '', c.label); o.value = c.id; if (c.id === listState.cat) o.selected = true; sel.appendChild(o); });
+    bar.appendChild(q); bar.appendChild(sel); bar.appendChild(btn('+ Nouveau produit', 'pri', () => editProduct(null, null)));
+    card.appendChild(bar);
+    const m = msg(); card.appendChild(m); const list = el('div', 'twa-list'); card.appendChild(list);
+    say(m, flash || 'Chargement…', flash ? 'ok' : '');
+    let rows = [];
+    try { rows = (await rest('shop_products?select=*', { auth: true })) || []; } catch (e) { if (!expired(e)) say(m, explain(e), 'err'); return; }
+    const byId = new Map(rows.map(r => [Number(r.id), r]));
+    const all = ORIG.map(o => model(o, byId.get(o.id)))
+      .concat(rows.filter(r => !ORIG_ID.has(Number(r.id))).sort((a, b) => b.id - a.id).map(r => model(null, r)));
+    // les nouveaux produits d'abord
+    all.sort((a, b) => (a.seed === b.seed ? 0 : a.seed ? 1 : -1));
+    const draw = () => {
+      listState.q = q.value; listState.cat = sel.value; list.textContent = '';
+      const term = q.value.trim().toLowerCase();
+      const shown = all.filter(p => (sel.value === 'all' || p.cat === sel.value) && (!term || (p.name + ' ' + p.name_ar).toLowerCase().includes(term)));
+      if (!flash || term) say(m, shown.length + ' produit' + (shown.length > 1 ? 's' : '') + (all.some(p => p.visible === false) ? ' · ' + all.filter(p => p.visible === false).length + ' masqué(s)' : '') + '.');
+      shown.forEach(p => {
+        const it = el('div', 'twa-item'), th = el('div', 'twa-th');
+        if (p.image) { const im = el('img'); im.src = p.image; im.alt = ''; im.loading = 'lazy'; th.appendChild(im); }
+        const mid = el('div'), h = el('h3', '', p.name);
+        if (p.visible === false) h.appendChild(el('span', 'twa-bdg', 'Masqué'));
+        else if (!p.seed) h.appendChild(el('span', 'twa-bdg new', 'Ajouté'));
+        else if (p.row) h.appendChild(el('span', 'twa-bdg mod', 'Modifié'));
+        mid.appendChild(h);
+        const cn = (CATS.find(c => c.id === p.cat) || {}).label || p.cat;
+        mid.appendChild(el('small', '', cn + ' · ' + (p.price != null ? p.price + ' DH' : 'prix sur demande') + (p.old ? ' (ancien ' + p.old + ' DH)' : '')));
+        const acts = el('div', 'twa-acts');
+        acts.appendChild(btn('Modifier', 'sm', () => editProduct(p, byId.get(p.id) || null)));
+        if (p.visible === false) acts.appendChild(btn('Réafficher', 'sm', async () => { try { await rest('shop_products?id=eq.' + p.id, { method: 'PATCH', auth: true, prefer: 'return=minimal', body: { visible: true } }); await loadSite(); viewProducts('Produit réaffiché sur le site.'); } catch (e) { if (!expired(e)) say(m, explain(e), 'err'); } }));
+        else acts.appendChild(btn(p.seed ? 'Retirer du site' : 'Supprimer', 'sm dng', () => removeProduct(p, byId.get(p.id) || null, m)));
+        it.appendChild(th); it.appendChild(mid); it.appendChild(acts); list.appendChild(it);
+      });
+    };
+    q.addEventListener('input', draw); sel.addEventListener('change', draw); draw();
+  }
+  async function removeProduct(p, row, m) {
+    if (p.seed) {
+      if (!confirm('Retirer « ' + p.name + ' » du site ?\nVous pourrez le réafficher plus tard.')) return;
+      try {
+        await rest('shop_products?on_conflict=id', { method: 'POST', auth: true, prefer: 'resolution=merge-duplicates,return=minimal', body: { id: p.id, name: p.name, name_ar: p.name_ar, descr: p.descr, descr_ar: p.descr_ar, cat: p.cat, price: p.price, old: p.old, badge: p.badge || null, age: p.age, visible: false } });
+        await loadSite(); viewProducts('Produit retiré du site (réaffichable à tout moment).');
+      } catch (e) { if (!expired(e)) say(m, explain(e), 'err'); }
+    } else {
+      if (!confirm('Supprimer définitivement « ' + p.name + ' » ?\nCette action est irréversible.')) return;
+      try { await rest('shop_products?id=eq.' + p.id, { method: 'DELETE', auth: true, prefer: 'return=minimal' }); await loadSite(); viewProducts('Produit supprimé.'); }
+      catch (e) { if (!expired(e)) say(m, explain(e), 'err'); }
+    }
+  }
+  const BADGES = [['', 'Aucun'], ['Nouveau', 'Nouveau'], ['Promo', 'Promo'], ['Top vente', 'Top vente']];
+  function editProduct(p, row) {
+    const isNew = !p, w = inner(), top = el('div', 'twa-top');
+    top.appendChild(el('h1', '', isNew ? 'Nouveau produit' : 'Modifier le produit')); w.appendChild(top);
+    const f = el('form', 'twa-card'); f.noValidate = true; w.appendChild(f);
+    const name = input('text', p && p.name); name.maxLength = 120;
+    const nameAr = input('text', p && p.name_ar); nameAr.maxLength = 140; nameAr.dir = 'rtl';
+    const descr = area(p && p.descr, 3); descr.maxLength = 700;
+    const descrAr = area(p && p.descr_ar, 3); descrAr.maxLength = 800; descrAr.dir = 'rtl';
+    const cat = el('select'); CATS.forEach(c => { const o = el('option', '', c.label); o.value = c.id; if ((p ? p.cat : CATS[0].id) === c.id) o.selected = true; cat.appendChild(o); });
+    const price = input('number', p && p.price != null ? p.price : ''); price.min = '0'; price.step = '1'; price.inputMode = 'numeric';
+    const old = input('number', p && p.old != null ? p.old : ''); old.min = '0'; old.step = '1'; old.inputMode = 'numeric';
+    const badge = el('select'); BADGES.forEach(([v, l]) => { const o = el('option', '', l); o.value = v; if ((p ? p.badge : '') === v) o.selected = true; badge.appendChild(o); });
+    f.appendChild(field('Nom du produit (français)', name));
+    f.appendChild(field('Nom en arabe (facultatif)', nameAr, 'Affiché quand le visiteur choisit « العربية ». Laissez vide pour reprendre le nom français.'));
+    f.appendChild(field('Description (français)', descr));
+    f.appendChild(field('Description en arabe (facultatif)', descrAr));
+    const r1 = el('div', 'twa-row'); r1.appendChild(field('Catégorie', cat)); r1.appendChild(field('Étiquette', badge)); f.appendChild(r1);
+    const r2 = el('div', 'twa-row');
+    r2.appendChild(field('Prix (DH)', price, 'Laissez vide pour afficher « Prix sur demande » (le client demande sur WhatsApp).'));
+    r2.appendChild(field('Ancien prix barré (DH, facultatif)', old, 'S’il est supérieur au prix, le site affiche automatiquement la réduction en %.'));
+    f.appendChild(r2);
+    const ages = el('div', 'twa-ages'); const agesSel = new Set(p ? p.age : []);
+    AGES.forEach(a => { const l = el('label', 'twa-check'); const c = el('input'); c.type = 'checkbox'; c.checked = agesSel.has(a.id); c.dataset.age = a.id; l.appendChild(c); l.appendChild(document.createTextNode(a.n + ' ' + a.u)); ages.appendChild(l); });
+    const ageW = el('div', 'twa-f'); ageW.appendChild(el('label', '', 'Tranches d’âge')); ageW.appendChild(ages); ageW.appendChild(el('small', '', 'Le produit apparaît dans les cartes « Par âge » cochées.')); f.appendChild(ageW);
+    let image = '', imgChanged = false, resetImg = false;
+    const box = el('div', 'twa-img'), file = input('file'); file.accept = 'image/*';
+    const orig = p && p.seed ? ORIG.find(o => o.id === p.id) : null;
+    const current = () => imgChanged ? image : (resetImg && orig ? origImage(orig) : (p ? p.image : ''));
+    const draw = () => {
+      box.textContent = ''; const s = current();
+      if (s) { const im = el('img'); im.src = s; im.alt = 'Aperçu'; box.appendChild(im); }
+      if (orig && !resetImg && (imgChanged || (row && row.image))) box.appendChild(btn('Remettre la photo d’origine', 'sm', () => { imgChanged = false; resetImg = true; image = ''; file.value = ''; draw(); }));
+    };
+    draw();
+    const m = msg();
+    file.addEventListener('change', async () => { if (!file.files[0]) return; say(m, 'Préparation de la photo…'); try { image = await shrink(file.files[0]); imgChanged = true; resetImg = false; draw(); say(m, ''); } catch (e) { say(m, e.message, 'err'); } });
+    const ig = field(isNew ? 'Photo du produit (obligatoire)' : 'Changer la photo (facultatif)', file, 'La photo est réduite automatiquement. Un fond transparent (PNG) rend très bien sur la carte.');
+    ig.appendChild(box); f.appendChild(ig);
+    const vis = input('checkbox'); vis.checked = p ? p.visible !== false : true;
+    const vl = el('label', 'twa-check'); vl.appendChild(vis); vl.appendChild(document.createTextNode('Afficher ce produit sur le site'));
+    const vw = el('div', 'twa-f'); vw.appendChild(vl); f.appendChild(vw);
+    f.appendChild(m);
+    const row2 = el('div', 'twa-btns'); row2.style.marginTop = '22px';
+    const save = el('button', 'twa-b pri', isNew ? 'Ajouter le produit' : 'Enregistrer'); save.type = 'submit';
+    row2.appendChild(save); row2.appendChild(btn('Annuler', '', () => viewProducts()));
+    if (p && p.seed && row) row2.appendChild(btn('Rétablir l’original', 'dng', async () => {
+      if (!confirm('Annuler toutes vos modifications sur ce produit et revenir à la version d’origine ?')) return;
+      try { await rest('shop_products?id=eq.' + p.id, { method: 'DELETE', auth: true, prefer: 'return=minimal' }); await loadSite(); viewProducts('Produit rétabli à l’original.'); } catch (e) { if (!expired(e)) say(m, explain(e), 'err'); }
+    }));
+    f.appendChild(row2);
+    f.addEventListener('submit', async ev => {
+      ev.preventDefault();
+      const pr = numOrNull(price.value), od = numOrNull(old.value);
+      if (!name.value.trim()) { say(m, 'Le nom du produit est obligatoire.', 'err'); name.focus(); return; }
+      if (Number.isNaN(pr)) { say(m, 'Prix invalide.', 'err'); price.focus(); return; }
+      if (Number.isNaN(od)) { say(m, 'Ancien prix invalide.', 'err'); old.focus(); return; }
+      if (isNew && !imgChanged) { say(m, 'Ajoutez une photo du produit.', 'err'); return; }
+      const rec = { name: name.value.trim(), name_ar: nameAr.value.trim() || null, descr: descr.value.trim(), descr_ar: descrAr.value.trim() || null, cat: cat.value,
+        price: pr, old: od, badge: badge.value || null, age: [...ages.querySelectorAll('input:checked')].map(c => c.dataset.age), visible: vis.checked };
+      if (imgChanged) rec.image = image;
+      save.disabled = true; say(m, 'Enregistrement…');
+      try {
+        if (isNew) await rest('shop_products', { method: 'POST', auth: true, prefer: 'return=minimal', body: rec });
+        else if (p.seed) {
+          const body = Object.assign({ id: p.id }, rec);
+          if (resetImg && !imgChanged) body.image = null;   // « photo d'origine » demandée
+          await rest('shop_products?on_conflict=id', { method: 'POST', auth: true, prefer: 'resolution=merge-duplicates,return=minimal', body });
+        } else await rest('shop_products?id=eq.' + p.id, { method: 'PATCH', auth: true, prefer: 'return=minimal', body: rec });
+        await loadSite(); viewProducts(isNew ? 'Produit ajouté. Il est déjà visible sur le site.' : 'Modifications enregistrées.');
+      } catch (e) { if (!expired(e)) { say(m, explain(e), 'err'); save.disabled = false; } }
+    });
+    name.focus();
+  }
+
+  /* ---------- LOGO & COULEURS ---------- */
+  async function getSettings() { const m = {}; ((await rest('shop_settings?select=key,value')) || []).forEach(s => { m[s.key] = s.value; }); return m; }
+  async function putSettings(obj) {
+    const body = Object.keys(obj).map(k => ({ key: k, value: obj[k] == null ? '' : String(obj[k]) }));
+    await rest('shop_settings?on_conflict=key', { method: 'POST', auth: true, prefer: 'resolution=merge-duplicates,return=minimal', body });
+  }
+  const PALETTES = [
+    ['Origine', DEFAULT_THEME], ['Rose & violet', { accent: '#ff7ab6', gold: '#d9a441', hero1: '#7b2ff7', hero2: '#ff4f9a', bg: '#fbf5fb' }],
+    ['Océan', { accent: '#39c0e8', gold: '#e0a84a', hero1: '#1f6bff', hero2: '#18c4b8', bg: '#f3f8fd' }], ['Orange soleil', { accent: '#ff9d3c', gold: '#e8b341', hero1: '#ff5a36', hero2: '#ffb347', bg: '#fdf8f1' }],
+    ['Vert nature', { accent: '#56d364', gold: '#c9a23a', hero1: '#1f9d55', hero2: '#8ad13f', bg: '#f4faf4' }]
+  ];
+  async function viewLook(flash) {
+    const card = shell('look'); const m = msg();
+    card.appendChild(el('h2', '', 'Logo et couleurs')); card.appendChild(el('p', '', 'Le logo remplace celui du site partout (en-tête, barre fixe, bas de page, écran d’ouverture). Les couleurs se voient tout de suite ; cliquez sur « Enregistrer » pour les garder.'));
+    say(m, flash || 'Chargement…', flash ? 'ok' : '');
+    let cur = {}; try { cur = await getSettings(); if (!flash) say(m, ''); } catch (e) { if (!expired(e)) say(m, explain(e), 'err'); }
+    let logo = cur.logo || '';
+    const box = el('div', 'twa-img'), file = input('file'); file.accept = 'image/*';
+    const drawLogo = () => { box.textContent = ''; if (logo) { const im = el('img', 'logo'); im.src = logo; im.alt = 'Logo'; box.appendChild(im); box.appendChild(btn('Remettre le logo d’origine', 'sm', () => { logo = ''; file.value = ''; drawLogo(); applyLogo(''); })); } else box.appendChild(el('small', '', 'Logo d’origine (Tarwanoo Store) en place.')); };
+    drawLogo();
+    file.addEventListener('change', async () => { if (!file.files[0]) return; say(m, 'Préparation du logo…'); try { logo = await shrink(file.files[0], { max: 560, limit: 110000 }); drawLogo(); applyLogo(logo); say(m, 'Logo prêt. Cliquez sur « Enregistrer » pour le publier.'); } catch (e) { say(m, e.message, 'err'); } });
+    card.appendChild(field('Votre logo', file, 'Idéal : PNG à fond transparent, horizontal. Il est affiché sur fond sombre (en-tête) et clair (bas de page).')).appendChild(box);
+    const t = Object.assign({}, DEFAULT_THEME); Object.keys(DEFAULT_THEME).forEach(k => { if (isHex(cur[k])) t[k] = cur[k]; });
+    const defs = [['accent', 'Couleur principale', 'Boutons « Ajouter », compteur panier'], ['gold', 'Couleur d’accent', 'Bouton de l’en-tête, titre en couleur'], ['hero1', 'Fond d’en-tête n°1', 'Halo de couleur en haut du site'], ['hero2', 'Fond d’en-tête n°2', 'Second halo'], ['bg', 'Fond du site', 'Arrière-plan des sections']];
+    const grid = el('div', 'twa-colors'); const inputs = {};
+    const apply = () => { applyTheme(Object.fromEntries(Object.keys(inputs).map(k => [k, inputs[k].value]))); };
+    defs.forEach(([k, label, hint]) => { const c = el('div', 'twa-col'), i = input('color', t[k]); i.setAttribute('aria-label', label); inputs[k] = i; i.addEventListener('input', apply); const s = el('span', '', label); s.appendChild(el('small', '', hint)); c.appendChild(i); c.appendChild(s); grid.appendChild(c); });
+    const cw = el('div', 'twa-f'); cw.appendChild(el('label', '', 'Couleurs du site')); cw.appendChild(grid); card.appendChild(cw);
+    const pal = el('div', 'twa-pre'); PALETTES.forEach(([n, v]) => { const b = el('button', 'twa-pal'); b.type = 'button'; const sw = el('i'); [v.accent, v.gold, v.hero1].forEach(c => { const d = el('b'); d.style.background = c; sw.appendChild(d); }); b.appendChild(sw); b.appendChild(document.createTextNode(n)); b.onclick = () => { Object.keys(v).forEach(k => { inputs[k].value = v[k]; }); apply(); }; pal.appendChild(b); });
+    const pw = el('div', 'twa-f'); pw.appendChild(el('label', '', 'Palettes prêtes à l’emploi')); pw.appendChild(pal); card.appendChild(pw);
+    card.appendChild(m);
+    const row = el('div', 'twa-btns'); row.style.marginTop = '22px';
+    const save = btn('Enregistrer', 'pri', async () => {
+      save.disabled = true; say(m, 'Enregistrement…');
+      try { const o = { logo }; Object.keys(inputs).forEach(k => { o[k] = inputs[k].value; }); await putSettings(o); await loadSite(); viewLook('Logo et couleurs enregistrés. Le site est à jour.'); }
+      catch (e) { if (!expired(e)) { say(m, explain(e), 'err'); save.disabled = false; } }
+    });
+    row.appendChild(save); row.appendChild(btn('Remettre les couleurs d’origine', '', () => { Object.keys(DEFAULT_THEME).forEach(k => { inputs[k].value = DEFAULT_THEME[k]; }); apply(); }));
+    card.appendChild(row);
+  }
+
+  /* ---------- RÉGLAGES ---------- */
+  async function viewSettings(flash) {
+    const card = shell('set'); const m = msg();
+    card.appendChild(el('h2', '', 'Réglages de la boutique')); card.appendChild(el('p', '', 'Numéro WhatsApp des commandes, livraison et code promo.'));
+    say(m, flash || 'Chargement…', flash ? 'ok' : '');
+    let cur = {}; try { cur = await getSettings(); if (!flash) say(m, ''); } catch (e) { if (!expired(e)) say(m, explain(e), 'err'); }
+    const v = k => cur[k] !== undefined && cur[k] !== '' ? cur[k] : DEFAULT_SET[k];
+    const f = el('form'); f.noValidate = true; card.appendChild(f);
+    const wa = input('text', v('whatsapp')); wa.inputMode = 'tel';
+    const ship = input('number', v('shipping')); ship.min = '0'; ship.inputMode = 'numeric';
+    const free = input('number', v('free_from')); free.min = '0'; free.inputMode = 'numeric';
+    const code = input('text', cur.promo_code !== undefined ? cur.promo_code : DEFAULT_SET.promo_code); code.maxLength = 24; code.style.textTransform = 'uppercase';
+    const pct = input('number', cur.promo_pct !== undefined ? cur.promo_pct : DEFAULT_SET.promo_pct); pct.min = '0'; pct.max = '90'; pct.inputMode = 'numeric';
+    f.appendChild(field('Numéro WhatsApp des commandes', wa, 'Écrit comme d’habitude, ex. : 06 61 76 28 85. Tous les boutons WhatsApp du site utilisent ce numéro.'));
+    const r1 = el('div', 'twa-row'); r1.appendChild(field('Frais de livraison (DH)', ship)); r1.appendChild(field('Livraison offerte dès (DH)', free, 'Mettez 0 pour ne jamais offrir la livraison.')); f.appendChild(r1);
+    const r2 = el('div', 'twa-row'); r2.appendChild(field('Code promo', code, 'Laissez vide pour désactiver tout code promo.')); r2.appendChild(field('Réduction (%)', pct)); f.appendChild(r2);
+    f.appendChild(m);
+    const row = el('div', 'twa-btns'); row.style.marginTop = '22px'; const save = el('button', 'twa-b pri', 'Enregistrer'); save.type = 'submit'; row.appendChild(save); f.appendChild(row);
+    f.addEventListener('submit', async ev => {
+      ev.preventDefault();
+      if (digits(wa.value).length < 9) { say(m, 'Numéro WhatsApp invalide.', 'err'); wa.focus(); return; }
+      const s = numOrNull(ship.value), fr = numOrNull(free.value), pc = numOrNull(pct.value);
+      if (s == null || Number.isNaN(s)) { say(m, 'Frais de livraison invalides.', 'err'); ship.focus(); return; }
+      if (fr == null || Number.isNaN(fr)) { say(m, 'Montant de livraison offerte invalide.', 'err'); free.focus(); return; }
+      if (code.value.trim() && (pc == null || Number.isNaN(pc) || pc < 1 || pc > 90)) { say(m, 'Réduction : entre 1 et 90 %.', 'err'); pct.focus(); return; }
+      save.disabled = true; say(m, 'Enregistrement…');
+      try { await putSettings({ whatsapp: wa.value.trim(), shipping: s, free_from: fr, promo_code: code.value.trim().toUpperCase(), promo_pct: code.value.trim() ? pc : 0 }); await loadSite(); viewSettings('Réglages enregistrés. Le site est à jour.'); }
+      catch (e) { if (!expired(e)) { say(m, explain(e), 'err'); save.disabled = false; } }
+    });
+  }
+
+  /* ---------- ouverture selon l'adresse secrète ---------- */
+  function sync() {
+    const open = location.hash === PATH;
+    if (open && !root.hidden) { syncPill(); return; }
+    root.hidden = !open; document.body.classList.toggle('twa-open', open);
+    if (window.__lenis) { open ? window.__lenis.stop() : window.__lenis.start(); }
+    if (open) { try { closeAll(); } catch (e) {} if (!enabled) viewDisabled(); else if (store.get()) viewProducts(); else viewLogin(); }
+    else { clear(); if (enabled && window.__twaWasOpen) loadSite(); }
+    window.__twaWasOpen = open; syncPill();
+  }
+  window.addEventListener('hashchange', sync);
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !root.hidden) closeAdmin(); });
+  loadSite(); sync();
+})();
+</script>
+
 
 <script type="module">
 import Lenis from 'https://unpkg.com/lenis@1.3.23/dist/lenis.mjs';
