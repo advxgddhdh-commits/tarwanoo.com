@@ -1895,41 +1895,42 @@ html,body{background:${bg}!important}
   if (enabled) { const c = cacheGet(); if (c) applySettings(c); }
   window.TW = { enabled, rest, store, signIn, token, loadSite };
 
-  /* ================= espace admin ================= */
+  /* ================= espace admin (interface en arabe) ================= */
   const css = document.createElement('style');
   css.textContent = `
-  .twa{position:fixed;inset:0;z-index:100000;overflow-y:auto;background:#f4f2fb;color:#171a30;font-family:'Inter',system-ui,sans-serif;padding:clamp(16px,3.5vw,44px);-webkit-font-smoothing:antialiased}
+  .twa{position:fixed;inset:0;z-index:100000;overflow-y:auto;background:#f4f2fb;color:#171a30;font-family:'Segoe UI','Tahoma','Noto Sans Arabic','Inter',system-ui,sans-serif;padding:clamp(16px,3.5vw,44px);-webkit-font-smoothing:antialiased;direction:rtl;text-align:right}
   .twa[hidden]{display:none}
   .twa *{box-sizing:border-box}
   .twa-in{max-width:960px;margin-inline:auto}
-  .twa h1{font-size:clamp(1.4rem,3vw,1.9rem);font-weight:800;letter-spacing:-.02em}
+  .twa h1{font-size:clamp(1.4rem,3vw,1.9rem);font-weight:800}
   .twa h2{font-size:1.3rem;font-weight:800;margin-bottom:6px}
   .twa h3{font-size:1.02rem;font-weight:700}
-  .twa p{color:#586180;line-height:1.55}
+  .twa p{color:#586180;line-height:1.7}
   .twa-top{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-bottom:16px}
   .twa-btns{display:flex;flex-wrap:wrap;gap:8px}
-  .twa-b{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:42px;padding:0 20px;border-radius:999px;border:1px solid #cfd3ea;background:#fff;color:#171a30;font:600 .9rem 'Inter',sans-serif;cursor:pointer}
+  .twa-b{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 20px;border-radius:999px;border:1px solid #cfd3ea;background:#fff;color:#171a30;font:700 .95rem 'Segoe UI','Tahoma',sans-serif;cursor:pointer}
   .twa-b:hover{border-color:#171a30}
   .twa-b.pri{background:#171a30;border-color:#171a30;color:#fff}
   .twa-b.dng{color:#c0263f;border-color:#efb8c1}
-  .twa-b.sm{min-height:34px;padding:0 14px;font-size:.82rem}
+  .twa-b.sm{min-height:36px;padding:0 14px;font-size:.85rem}
   .twa-b:disabled{opacity:.5;cursor:default}
   .twa-tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
-  .twa-tab{min-height:40px;padding:0 20px;border-radius:999px;border:1px solid #cfd3ea;background:transparent;color:#586180;font:700 .9rem 'Inter',sans-serif;cursor:pointer}
+  .twa-tab{min-height:42px;padding:0 20px;border-radius:999px;border:1px solid #cfd3ea;background:transparent;color:#586180;font:700 .95rem 'Segoe UI','Tahoma',sans-serif;cursor:pointer}
   .twa-tab[aria-selected="true"]{background:#171a30;border-color:#171a30;color:#fff}
   .twa-card{background:#fff;border:1px solid #e1e4f3;border-radius:22px;padding:clamp(18px,3vw,30px);box-shadow:0 16px 40px -28px rgba(50,60,120,.4)}
   .twa-card.narrow{max-width:440px;margin:9vh auto 0}
   .twa-f{display:grid;gap:6px;margin-top:16px}
-  .twa-f label{font-size:.83rem;font-weight:700;color:#3b4270}
-  .twa-f input:not([type=checkbox]):not([type=color]):not([type=file]),.twa-f textarea,.twa-f select{width:100%;padding:11px 13px;border-radius:12px;border:1px solid #cfd3ea;background:#fff;color:#171a30;font:400 1rem 'Inter',sans-serif;line-height:1.45}
+  .twa-f label{font-size:.9rem;font-weight:700;color:#3b4270}
+  .twa-f input:not([type=checkbox]):not([type=color]):not([type=file]),.twa-f textarea,.twa-f select{width:100%;padding:11px 13px;border-radius:12px;border:1px solid #cfd3ea;background:#fff;color:#171a30;font:400 1rem 'Segoe UI','Tahoma',sans-serif;line-height:1.5}
+  .twa-f input[type=email],.twa-f input[type=password],.twa-f input[type=number],.twa-f input[type=tel]{direction:ltr;text-align:left}
   .twa-f textarea{resize:vertical;min-height:84px}
-  .twa-f small{color:#7b84a2;font-size:.8rem;line-height:1.45}
+  .twa-f small{color:#7b84a2;font-size:.83rem;line-height:1.6}
   .twa-row{display:grid;grid-template-columns:1fr 1fr;gap:14px}
   @media(max-width:620px){.twa-row{grid-template-columns:1fr}}
-  .twa-msg{margin-top:14px;min-height:1.3em;font-size:.9rem;color:#586180}
+  .twa-msg{margin-top:14px;min-height:1.3em;font-size:.95rem;color:#586180}
   .twa-msg.err{color:#c0263f}.twa-msg.ok{color:#0b8f5c}
   .twa-bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:14px}
-  .twa-bar input,.twa-bar select{padding:10px 13px;border-radius:12px;border:1px solid #cfd3ea;background:#fff;font:400 .95rem 'Inter',sans-serif;color:#171a30;min-width:0}
+  .twa-bar input,.twa-bar select{padding:10px 13px;border-radius:12px;border:1px solid #cfd3ea;background:#fff;font:400 .95rem 'Segoe UI','Tahoma',sans-serif;color:#171a30;min-width:0}
   .twa-bar input{flex:1 1 200px}
   .twa-list{display:grid;gap:10px}
   .twa-item{display:grid;grid-template-columns:64px 1fr auto;gap:12px 14px;align-items:center;padding:10px 12px;border:1px solid #e1e4f3;border-radius:16px;background:#fbfaff}
@@ -1938,27 +1939,27 @@ html,body{background:${bg}!important}
   .twa-th img{width:100%;height:100%;object-fit:contain}
   .twa-item small{display:block;color:#7b84a2;margin-top:3px}
   .twa-acts{display:flex;gap:6px;flex-wrap:wrap}
-  .twa-bdg{display:inline-block;margin-inline-start:8px;padding:1px 9px;border-radius:999px;background:#ffe3e8;color:#c0263f;font:700 .7rem 'Inter',sans-serif;vertical-align:middle}
+  .twa-bdg{display:inline-block;margin-inline-start:8px;padding:1px 9px;border-radius:999px;background:#ffe3e8;color:#c0263f;font:700 .72rem 'Segoe UI','Tahoma',sans-serif;vertical-align:middle}
   .twa-bdg.mod{background:#e3ecff;color:#2f4fc4}.twa-bdg.new{background:#dcf7e9;color:#0b8f5c}
   .twa-img{margin-top:8px;display:grid;gap:10px;justify-items:start}
   .twa-img img{max-width:240px;width:100%;border-radius:12px;border:1px solid #e1e4f3;background:#eceff6}
   .twa-img img.logo{background:linear-gradient(135deg,#fff 50%,#e9e6f5 50%);padding:8px}
-  .twa-colors{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;margin-top:6px}
+  .twa-colors{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin-top:6px}
   .twa-col{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid #e1e4f3;border-radius:14px;background:#fbfaff}
-  .twa-col input[type=color]{width:44px;height:44px;border:0;padding:0;border-radius:10px;background:none;cursor:pointer}
-  .twa-col span{font-size:.85rem;font-weight:700;color:#3b4270}.twa-col small{display:block;font-weight:400;color:#7b84a2}
+  .twa-col input[type=color]{width:44px;height:44px;border:0;padding:0;border-radius:10px;background:none;cursor:pointer;flex:none}
+  .twa-col span{font-size:.9rem;font-weight:700;color:#3b4270}.twa-col small{display:block;font-weight:400;color:#7b84a2}
   .twa-pre{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
-  .twa-pal{display:inline-flex;align-items:center;gap:8px;min-height:38px;padding:0 14px 0 8px;border-radius:999px;border:1px solid #cfd3ea;background:#fff;font:600 .85rem 'Inter',sans-serif;cursor:pointer;color:#171a30}
+  .twa-pal{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 8px 0 14px;border-radius:999px;border:1px solid #cfd3ea;background:#fff;font:700 .88rem 'Segoe UI','Tahoma',sans-serif;cursor:pointer;color:#171a30}
   .twa-pal i{display:inline-flex}.twa-pal i b{width:16px;height:16px;border-radius:50%;margin-inline-end:-5px;border:2px solid #fff}
   .twa-check{display:inline-flex;gap:8px;align-items:center;font-weight:400!important;color:#171a30!important}
   .twa-ages{display:flex;flex-wrap:wrap;gap:14px}
-  .twa-pill{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 14px);z-index:99990;padding:9px 16px;border-radius:999px;background:#171a30;color:#fff;font:700 .82rem 'Inter',sans-serif;text-decoration:none;box-shadow:0 10px 30px -10px rgba(0,0,0,.5)}
+  .twa-pill{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 14px);z-index:99990;padding:10px 18px;border-radius:999px;background:#171a30;color:#fff;font:700 .88rem 'Segoe UI','Tahoma',sans-serif;text-decoration:none;box-shadow:0 10px 30px -10px rgba(0,0,0,.5)}
   body.twa-open{overflow:hidden}
   `;
   document.head.appendChild(css);
-  const root = el('div', 'twa'); root.hidden = true; root.setAttribute('role', 'dialog'); root.setAttribute('aria-modal', 'true'); root.setAttribute('aria-label', 'Espace admin'); root.setAttribute('data-lenis-prevent', '');
+  const root = el('div', 'twa'); root.hidden = true; root.dir = 'rtl'; root.lang = 'ar'; root.setAttribute('role', 'dialog'); root.setAttribute('aria-modal', 'true'); root.setAttribute('aria-label', 'لوحة الإدارة'); root.setAttribute('data-lenis-prevent', '');
   document.body.appendChild(root);
-  const pill = el('a', 'twa-pill', 'Espace admin'); pill.href = PATH; pill.hidden = true; document.body.appendChild(pill);
+  const pill = el('a', 'twa-pill', 'لوحة الإدارة'); pill.href = PATH; pill.hidden = true; document.body.appendChild(pill);
   const syncPill = () => { pill.hidden = !(enabled && store.get()) || !root.hidden; };
 
   const clear = () => { root.textContent = ''; root.scrollTop = 0; };
@@ -1974,12 +1975,14 @@ html,body{background:${bg}!important}
   const say = (m, text, kind) => { m.textContent = text; m.className = 'twa-msg' + (kind ? ' ' + kind : ''); };
   const btn = (text, cls, fn) => { const b = el('button', 'twa-b ' + (cls || ''), text); b.type = 'button'; if (fn) b.onclick = fn; return b; };
   const numOrNull = v => { v = String(v).trim().replace(',', '.'); if (v === '') return null; const n = Math.round(+v); return isNaN(n) || n < 0 ? NaN : n; };
+  const catAr = id => { const c = CATS.find(x => x.id === id); return c ? ((typeof AR !== 'undefined' && AR[c.label]) || c.label) : id; };
+  const dispName = p => p.name_ar || p.name;
   const explain = e => {
-    if (e && e.status === 401) return 'Session expirée ou accès refusé. Reconnectez-vous.';
-    if (e && e.status === 403) return 'Accès refusé : ce compte n’est pas autorisé à modifier la boutique.';
-    if (e && (e.status === 400 || e.status === 422) && /invalid|credential/i.test(e.message)) return 'E-mail ou mot de passe incorrect.';
-    if (e && e.message === 'Failed to fetch') return 'Pas de connexion internet. Réessayez.';
-    return 'Une erreur est survenue : ' + (e && e.message ? e.message : 'inconnue');
+    if (e && e.status === 401) return 'انتهت الجلسة أو تم رفض الوصول. أعد تسجيل الدخول.';
+    if (e && e.status === 403) return 'تم رفض الوصول: هذا الحساب غير مخوّل لتعديل المتجر.';
+    if (e && (e.status === 400 || e.status === 422) && /invalid|credential/i.test(e.message)) return 'البريد الإلكتروني أو كلمة المرور غير صحيحة.';
+    if (e && e.message === 'Failed to fetch') return 'لا يوجد اتصال بالإنترنت. حاول مرة أخرى.';
+    return 'حدث خطأ: ' + (e && e.message ? e.message : 'غير معروف');
   };
   const expired = e => { if (e && (e.status === 401 || e.status === 403)) { store.set(null); syncPill(); viewLogin(explain(e)); return true; } return false; };
   const closeAdmin = () => { location.hash = '#top'; };
@@ -1989,10 +1992,10 @@ html,body{background:${bg}!important}
     o = Object.assign({ max: 760, limit: 130000 }, o || {});
     return new Promise((res, rej) => {
       const fr = new FileReader();
-      fr.onerror = () => rej(new Error('Lecture de l’image impossible.'));
+      fr.onerror = () => rej(new Error('تعذّرت قراءة الصورة.'));
       fr.onload = () => {
         const im = new Image();
-        im.onerror = () => rej(new Error('Ce fichier n’est pas une image valide.'));
+        im.onerror = () => rej(new Error('هذا الملف ليس صورة صالحة.'));
         im.onload = () => {
           const k = Math.min(1, o.max / Math.max(im.width, im.height));
           const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(im.width * k)); c.height = Math.max(1, Math.round(im.height * k));
@@ -2013,34 +2016,34 @@ html,body{background:${bg}!important}
   /* ---------- accès ---------- */
   function viewDisabled() {
     const w = inner(), c = el('div', 'twa-card narrow');
-    c.appendChild(el('h2', '', 'Espace admin non activé'));
-    c.appendChild(el('p', '', 'La base de données n’est pas reliée au site (TWCFG.supabase).'));
-    const b = btn('Retour au site', 'pri', closeAdmin); b.style.marginTop = '20px'; c.appendChild(b); w.appendChild(c);
+    c.appendChild(el('h2', '', 'لوحة الإدارة غير مفعّلة'));
+    c.appendChild(el('p', '', 'قاعدة البيانات غير مرتبطة بالموقع (TWCFG.supabase).'));
+    const b = btn('العودة إلى الموقع', 'pri', closeAdmin); b.style.marginTop = '20px'; c.appendChild(b); w.appendChild(c);
   }
   function viewLogin(note) {
     const w = inner(), c = el('form', 'twa-card narrow'); c.noValidate = true;
-    c.appendChild(el('h2', '', 'Espace admin')); c.appendChild(el('p', '', 'Connectez-vous pour gérer la boutique.'));
+    c.appendChild(el('h2', '', 'لوحة الإدارة')); c.appendChild(el('p', '', 'سجّل الدخول لتدبير المتجر.'));
     const em = input('email'); em.autocomplete = 'username'; const pw = input('password'); pw.autocomplete = 'current-password';
-    c.appendChild(field('Adresse e-mail', em)); c.appendChild(field('Mot de passe', pw));
+    c.appendChild(field('البريد الإلكتروني', em)); c.appendChild(field('كلمة المرور', pw));
     const m = msg(); c.appendChild(m); if (note) say(m, note, 'err');
     const row = el('div', 'twa-btns'); row.style.marginTop = '18px';
-    const go = el('button', 'twa-b pri', 'Se connecter'); go.type = 'submit'; row.appendChild(go); row.appendChild(btn('Retour au site', '', closeAdmin)); c.appendChild(row);
+    const go = el('button', 'twa-b pri', 'تسجيل الدخول'); go.type = 'submit'; row.appendChild(go); row.appendChild(btn('العودة إلى الموقع', '', closeAdmin)); c.appendChild(row);
     c.addEventListener('submit', async ev => {
       ev.preventDefault();
-      if (!em.value.trim() || !pw.value) { say(m, 'Saisissez votre e-mail et votre mot de passe.', 'err'); return; }
-      go.disabled = true; say(m, 'Connexion…');
+      if (!em.value.trim() || !pw.value) { say(m, 'أدخل بريدك الإلكتروني وكلمة المرور.', 'err'); return; }
+      go.disabled = true; say(m, 'جارٍ تسجيل الدخول…');
       try { await signIn(em.value.trim(), pw.value); syncPill(); viewProducts(); } catch (e) { say(m, explain(e), 'err'); go.disabled = false; }
     });
     w.appendChild(c); em.focus();
   }
   function shell(active) {
-    const w = inner(), top = el('div', 'twa-top'); top.appendChild(el('h1', '', 'Gérer la boutique'));
+    const w = inner(), top = el('div', 'twa-top'); top.appendChild(el('h1', '', 'تدبير المتجر'));
     const bs = el('div', 'twa-btns');
-    bs.appendChild(btn('Voir le site', '', closeAdmin));
-    bs.appendChild(btn('Se déconnecter', '', () => { store.set(null); syncPill(); viewLogin(); }));
+    bs.appendChild(btn('عرض الموقع', '', closeAdmin));
+    bs.appendChild(btn('تسجيل الخروج', '', () => { store.set(null); syncPill(); viewLogin(); }));
     top.appendChild(bs); w.appendChild(top);
     const tabs = el('div', 'twa-tabs'); tabs.setAttribute('role', 'tablist');
-    [['products', 'Produits', () => viewProducts()], ['look', 'Logo & couleurs', () => viewLook()], ['set', 'Réglages', () => viewSettings()]].forEach(([k, label, fn]) => {
+    [['products', 'المنتجات', () => viewProducts()], ['look', 'الشعار والألوان', () => viewLook()], ['set', 'الإعدادات', () => viewSettings()]].forEach(([k, label, fn]) => {
       const b = el('button', 'twa-tab', label); b.type = 'button'; b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', String(k === active)); b.onclick = fn; tabs.appendChild(b);
     });
     w.appendChild(tabs); const card = el('div', 'twa-card'); w.appendChild(card); return card;
@@ -2051,130 +2054,129 @@ html,body{background:${bg}!important}
   async function viewProducts(flash) {
     const card = shell('products');
     const bar = el('div', 'twa-bar');
-    const q = el('input'); q.type = 'search'; q.placeholder = 'Rechercher un produit…'; q.value = listState.q; q.setAttribute('aria-label', 'Rechercher');
-    const sel = el('select'); sel.setAttribute('aria-label', 'Catégorie');
-    [{ id: 'all', label: 'Toutes les catégories' }].concat(CATS).forEach(c => { const o = el('option', '', c.label); o.value = c.id; if (c.id === listState.cat) o.selected = true; sel.appendChild(o); });
-    bar.appendChild(q); bar.appendChild(sel); bar.appendChild(btn('+ Nouveau produit', 'pri', () => editProduct(null, null)));
+    const q = el('input'); q.type = 'search'; q.placeholder = 'ابحث عن منتج…'; q.value = listState.q; q.setAttribute('aria-label', 'بحث');
+    const sel = el('select'); sel.setAttribute('aria-label', 'الصنف');
+    [{ id: 'all', label: 'كل الأصناف' }].concat(CATS.map(c => ({ id: c.id, label: catAr(c.id) }))).forEach(c => { const o = el('option', '', c.label); o.value = c.id; if (c.id === listState.cat) o.selected = true; sel.appendChild(o); });
+    bar.appendChild(q); bar.appendChild(sel); bar.appendChild(btn('+ منتج جديد', 'pri', () => editProduct(null, null)));
     card.appendChild(bar);
     const m = msg(); card.appendChild(m); const list = el('div', 'twa-list'); card.appendChild(list);
-    say(m, flash || 'Chargement…', flash ? 'ok' : '');
+    say(m, flash || 'جارٍ التحميل…', flash ? 'ok' : '');
     let rows = [];
     try { rows = (await rest('shop_products?select=*', { auth: true })) || []; } catch (e) { if (!expired(e)) say(m, explain(e), 'err'); return; }
     const byId = new Map(rows.map(r => [Number(r.id), r]));
     const all = ORIG.map(o => model(o, byId.get(o.id)))
       .concat(rows.filter(r => !ORIG_ID.has(Number(r.id))).sort((a, b) => b.id - a.id).map(r => model(null, r)));
-    // les nouveaux produits d'abord
     all.sort((a, b) => (a.seed === b.seed ? 0 : a.seed ? 1 : -1));
     const draw = () => {
       listState.q = q.value; listState.cat = sel.value; list.textContent = '';
       const term = q.value.trim().toLowerCase();
       const shown = all.filter(p => (sel.value === 'all' || p.cat === sel.value) && (!term || (p.name + ' ' + p.name_ar).toLowerCase().includes(term)));
-      if (!flash || term) say(m, shown.length + ' produit' + (shown.length > 1 ? 's' : '') + (all.some(p => p.visible === false) ? ' · ' + all.filter(p => p.visible === false).length + ' masqué(s)' : '') + '.');
+      const hid = all.filter(p => p.visible === false).length;
+      if (!flash || term) say(m, shown.length + ' منتج' + (hid ? ' · ' + hid + ' مخفي' : '') + '.');
       shown.forEach(p => {
         const it = el('div', 'twa-item'), th = el('div', 'twa-th');
         if (p.image) { const im = el('img'); im.src = p.image; im.alt = ''; im.loading = 'lazy'; th.appendChild(im); }
-        const mid = el('div'), h = el('h3', '', p.name);
-        if (p.visible === false) h.appendChild(el('span', 'twa-bdg', 'Masqué'));
-        else if (!p.seed) h.appendChild(el('span', 'twa-bdg new', 'Ajouté'));
-        else if (p.row) h.appendChild(el('span', 'twa-bdg mod', 'Modifié'));
+        const mid = el('div'), h = el('h3', '', dispName(p));
+        if (p.visible === false) h.appendChild(el('span', 'twa-bdg', 'مخفي'));
+        else if (!p.seed) h.appendChild(el('span', 'twa-bdg new', 'مضاف'));
+        else if (p.row) h.appendChild(el('span', 'twa-bdg mod', 'معدَّل'));
         mid.appendChild(h);
-        const cn = (CATS.find(c => c.id === p.cat) || {}).label || p.cat;
-        mid.appendChild(el('small', '', cn + ' · ' + (p.price != null ? p.price + ' DH' : 'prix sur demande') + (p.old ? ' (ancien ' + p.old + ' DH)' : '')));
+        mid.appendChild(el('small', '', catAr(p.cat) + ' · ' + (p.price != null ? p.price + ' درهم' : 'السعر عند الطلب') + (p.old ? ' (كان ' + p.old + ' درهم)' : '')));
         const acts = el('div', 'twa-acts');
-        acts.appendChild(btn('Modifier', 'sm', () => editProduct(p, byId.get(p.id) || null)));
-        if (p.visible === false) acts.appendChild(btn('Réafficher', 'sm', async () => { try { await rest('shop_products?id=eq.' + p.id, { method: 'PATCH', auth: true, prefer: 'return=minimal', body: { visible: true } }); await loadSite(); viewProducts('Produit réaffiché sur le site.'); } catch (e) { if (!expired(e)) say(m, explain(e), 'err'); } }));
-        else acts.appendChild(btn(p.seed ? 'Retirer du site' : 'Supprimer', 'sm dng', () => removeProduct(p, byId.get(p.id) || null, m)));
+        acts.appendChild(btn('تعديل', 'sm', () => editProduct(p, byId.get(p.id) || null)));
+        if (p.visible === false) acts.appendChild(btn('إظهار', 'sm', async () => { try { await rest('shop_products?id=eq.' + p.id, { method: 'PATCH', auth: true, prefer: 'return=minimal', body: { visible: true } }); await loadSite(); viewProducts('تم إظهار المنتج في الموقع.'); } catch (e) { if (!expired(e)) say(m, explain(e), 'err'); } }));
+        else acts.appendChild(btn(p.seed ? 'إخفاء من الموقع' : 'حذف', 'sm dng', () => removeProduct(p, m)));
         it.appendChild(th); it.appendChild(mid); it.appendChild(acts); list.appendChild(it);
       });
     };
     q.addEventListener('input', draw); sel.addEventListener('change', draw); draw();
   }
-  async function removeProduct(p, row, m) {
+  async function removeProduct(p, m) {
     if (p.seed) {
-      if (!confirm('Retirer « ' + p.name + ' » du site ?\nVous pourrez le réafficher plus tard.')) return;
+      if (!confirm('إخفاء «' + dispName(p) + '» من الموقع؟\nيمكنك إظهاره مرة أخرى في أي وقت.')) return;
       try {
         await rest('shop_products?on_conflict=id', { method: 'POST', auth: true, prefer: 'resolution=merge-duplicates,return=minimal', body: { id: p.id, name: p.name, name_ar: p.name_ar, descr: p.descr, descr_ar: p.descr_ar, cat: p.cat, price: p.price, old: p.old, badge: p.badge || null, age: p.age, visible: false } });
-        await loadSite(); viewProducts('Produit retiré du site (réaffichable à tout moment).');
+        await loadSite(); viewProducts('تم إخفاء المنتج من الموقع (يمكن إظهاره في أي وقت).');
       } catch (e) { if (!expired(e)) say(m, explain(e), 'err'); }
     } else {
-      if (!confirm('Supprimer définitivement « ' + p.name + ' » ?\nCette action est irréversible.')) return;
-      try { await rest('shop_products?id=eq.' + p.id, { method: 'DELETE', auth: true, prefer: 'return=minimal' }); await loadSite(); viewProducts('Produit supprimé.'); }
+      if (!confirm('حذف «' + dispName(p) + '» نهائيًا؟\nلا يمكن التراجع عن هذا الإجراء.')) return;
+      try { await rest('shop_products?id=eq.' + p.id, { method: 'DELETE', auth: true, prefer: 'return=minimal' }); await loadSite(); viewProducts('تم حذف المنتج.'); }
       catch (e) { if (!expired(e)) say(m, explain(e), 'err'); }
     }
   }
-  const BADGES = [['', 'Aucun'], ['Nouveau', 'Nouveau'], ['Promo', 'Promo'], ['Top vente', 'Top vente']];
+  const BADGES = [['', 'بدون'], ['Nouveau', 'جديد'], ['Promo', 'عرض'], ['Top vente', 'الأكثر مبيعًا']];
   function editProduct(p, row) {
     const isNew = !p, w = inner(), top = el('div', 'twa-top');
-    top.appendChild(el('h1', '', isNew ? 'Nouveau produit' : 'Modifier le produit')); w.appendChild(top);
+    top.appendChild(el('h1', '', isNew ? 'منتج جديد' : 'تعديل المنتج')); w.appendChild(top);
     const f = el('form', 'twa-card'); f.noValidate = true; w.appendChild(f);
-    const name = input('text', p && p.name); name.maxLength = 120;
+    const name = input('text', p && p.name); name.maxLength = 120; name.dir = 'ltr';
     const nameAr = input('text', p && p.name_ar); nameAr.maxLength = 140; nameAr.dir = 'rtl';
-    const descr = area(p && p.descr, 3); descr.maxLength = 700;
+    const descr = area(p && p.descr, 3); descr.maxLength = 700; descr.dir = 'ltr';
     const descrAr = area(p && p.descr_ar, 3); descrAr.maxLength = 800; descrAr.dir = 'rtl';
-    const cat = el('select'); CATS.forEach(c => { const o = el('option', '', c.label); o.value = c.id; if ((p ? p.cat : CATS[0].id) === c.id) o.selected = true; cat.appendChild(o); });
+    const cat = el('select'); CATS.forEach(c => { const o = el('option', '', catAr(c.id)); o.value = c.id; if ((p ? p.cat : CATS[0].id) === c.id) o.selected = true; cat.appendChild(o); });
     const price = input('number', p && p.price != null ? p.price : ''); price.min = '0'; price.step = '1'; price.inputMode = 'numeric';
     const old = input('number', p && p.old != null ? p.old : ''); old.min = '0'; old.step = '1'; old.inputMode = 'numeric';
     const badge = el('select'); BADGES.forEach(([v, l]) => { const o = el('option', '', l); o.value = v; if ((p ? p.badge : '') === v) o.selected = true; badge.appendChild(o); });
-    f.appendChild(field('Nom du produit (français)', name));
-    f.appendChild(field('Nom en arabe (facultatif)', nameAr, 'Affiché quand le visiteur choisit « العربية ». Laissez vide pour reprendre le nom français.'));
-    f.appendChild(field('Description (français)', descr));
-    f.appendChild(field('Description en arabe (facultatif)', descrAr));
-    const r1 = el('div', 'twa-row'); r1.appendChild(field('Catégorie', cat)); r1.appendChild(field('Étiquette', badge)); f.appendChild(r1);
+    f.appendChild(field('اسم المنتج بالفرنسية (يظهر للزبناء بالفرنسية)', name));
+    f.appendChild(field('اسم المنتج بالعربية', nameAr, 'يظهر عندما يختار الزائر «العربية». إن تركته فارغًا يُستعمل الاسم الفرنسي.'));
+    f.appendChild(field('الوصف بالفرنسية', descr));
+    f.appendChild(field('الوصف بالعربية', descrAr));
+    const r1 = el('div', 'twa-row'); r1.appendChild(field('الصنف', cat)); r1.appendChild(field('الشارة', badge)); f.appendChild(r1);
     const r2 = el('div', 'twa-row');
-    r2.appendChild(field('Prix (DH)', price, 'Laissez vide pour afficher « Prix sur demande » (le client demande sur WhatsApp).'));
-    r2.appendChild(field('Ancien prix barré (DH, facultatif)', old, 'S’il est supérieur au prix, le site affiche automatiquement la réduction en %.'));
+    r2.appendChild(field('الثمن (بالدرهم)', price, 'اتركه فارغًا ليظهر «السعر عند الطلب» (يسأل الزبون عبر واتساب).'));
+    r2.appendChild(field('الثمن القديم المشطوب (اختياري)', old, 'إذا كان أكبر من الثمن، يعرض الموقع نسبة التخفيض تلقائيًا.'));
     f.appendChild(r2);
     const ages = el('div', 'twa-ages'); const agesSel = new Set(p ? p.age : []);
-    AGES.forEach(a => { const l = el('label', 'twa-check'); const c = el('input'); c.type = 'checkbox'; c.checked = agesSel.has(a.id); c.dataset.age = a.id; l.appendChild(c); l.appendChild(document.createTextNode(a.n + ' ' + a.u)); ages.appendChild(l); });
-    const ageW = el('div', 'twa-f'); ageW.appendChild(el('label', '', 'Tranches d’âge')); ageW.appendChild(ages); ageW.appendChild(el('small', '', 'Le produit apparaît dans les cartes « Par âge » cochées.')); f.appendChild(ageW);
+    AGES.forEach(a => { const l = el('label', 'twa-check'); const c = el('input'); c.type = 'checkbox'; c.checked = agesSel.has(a.id); c.dataset.age = a.id; l.appendChild(c); l.appendChild(document.createTextNode('⁦' + a.n + '⁩ ' + a.ua)); ages.appendChild(l); });
+    const ageW = el('div', 'twa-f'); ageW.appendChild(el('label', '', 'الفئات العمرية')); ageW.appendChild(ages); ageW.appendChild(el('small', '', 'يظهر المنتج في بطاقات «حسب العمر» التي تختارها.')); f.appendChild(ageW);
     let image = '', imgChanged = false, resetImg = false;
     const box = el('div', 'twa-img'), file = input('file'); file.accept = 'image/*';
     const orig = p && p.seed ? ORIG.find(o => o.id === p.id) : null;
     const current = () => imgChanged ? image : (resetImg && orig ? origImage(orig) : (p ? p.image : ''));
     const draw = () => {
       box.textContent = ''; const s = current();
-      if (s) { const im = el('img'); im.src = s; im.alt = 'Aperçu'; box.appendChild(im); }
-      if (orig && !resetImg && (imgChanged || (row && row.image))) box.appendChild(btn('Remettre la photo d’origine', 'sm', () => { imgChanged = false; resetImg = true; image = ''; file.value = ''; draw(); }));
+      if (s) { const im = el('img'); im.src = s; im.alt = 'معاينة'; box.appendChild(im); }
+      if (orig && !resetImg && (imgChanged || (row && row.image))) box.appendChild(btn('استرجاع الصورة الأصلية', 'sm', () => { imgChanged = false; resetImg = true; image = ''; file.value = ''; draw(); }));
     };
     draw();
     const m = msg();
-    file.addEventListener('change', async () => { if (!file.files[0]) return; say(m, 'Préparation de la photo…'); try { image = await shrink(file.files[0]); imgChanged = true; resetImg = false; draw(); say(m, ''); } catch (e) { say(m, e.message, 'err'); } });
-    const ig = field(isNew ? 'Photo du produit (obligatoire)' : 'Changer la photo (facultatif)', file, 'La photo est réduite automatiquement. Un fond transparent (PNG) rend très bien sur la carte.');
+    file.addEventListener('change', async () => { if (!file.files[0]) return; say(m, 'جارٍ تجهيز الصورة…'); try { image = await shrink(file.files[0]); imgChanged = true; resetImg = false; draw(); say(m, ''); } catch (e) { say(m, e.message, 'err'); } });
+    const ig = field(isNew ? 'صورة المنتج (إجبارية)' : 'تغيير الصورة (اختياري)', file, 'تُصغَّر الصورة تلقائيًا. الصورة PNG بخلفية شفافة تظهر بشكل جميل على البطاقة.');
     ig.appendChild(box); f.appendChild(ig);
     const vis = input('checkbox'); vis.checked = p ? p.visible !== false : true;
-    const vl = el('label', 'twa-check'); vl.appendChild(vis); vl.appendChild(document.createTextNode('Afficher ce produit sur le site'));
+    const vl = el('label', 'twa-check'); vl.appendChild(vis); vl.appendChild(document.createTextNode('إظهار هذا المنتج في الموقع'));
     const vw = el('div', 'twa-f'); vw.appendChild(vl); f.appendChild(vw);
     f.appendChild(m);
     const row2 = el('div', 'twa-btns'); row2.style.marginTop = '22px';
-    const save = el('button', 'twa-b pri', isNew ? 'Ajouter le produit' : 'Enregistrer'); save.type = 'submit';
-    row2.appendChild(save); row2.appendChild(btn('Annuler', '', () => viewProducts()));
-    if (p && p.seed && row) row2.appendChild(btn('Rétablir l’original', 'dng', async () => {
-      if (!confirm('Annuler toutes vos modifications sur ce produit et revenir à la version d’origine ?')) return;
-      try { await rest('shop_products?id=eq.' + p.id, { method: 'DELETE', auth: true, prefer: 'return=minimal' }); await loadSite(); viewProducts('Produit rétabli à l’original.'); } catch (e) { if (!expired(e)) say(m, explain(e), 'err'); }
+    const save = el('button', 'twa-b pri', isNew ? 'إضافة المنتج' : 'حفظ'); save.type = 'submit';
+    row2.appendChild(save); row2.appendChild(btn('إلغاء', '', () => viewProducts()));
+    if (p && p.seed && row) row2.appendChild(btn('استرجاع النسخة الأصلية', 'dng', async () => {
+      if (!confirm('إلغاء كل تعديلاتك على هذا المنتج والرجوع إلى نسخته الأصلية؟')) return;
+      try { await rest('shop_products?id=eq.' + p.id, { method: 'DELETE', auth: true, prefer: 'return=minimal' }); await loadSite(); viewProducts('تم استرجاع النسخة الأصلية للمنتج.'); } catch (e) { if (!expired(e)) say(m, explain(e), 'err'); }
     }));
     f.appendChild(row2);
     f.addEventListener('submit', async ev => {
       ev.preventDefault();
       const pr = numOrNull(price.value), od = numOrNull(old.value);
-      if (!name.value.trim()) { say(m, 'Le nom du produit est obligatoire.', 'err'); name.focus(); return; }
-      if (Number.isNaN(pr)) { say(m, 'Prix invalide.', 'err'); price.focus(); return; }
-      if (Number.isNaN(od)) { say(m, 'Ancien prix invalide.', 'err'); old.focus(); return; }
-      if (isNew && !imgChanged) { say(m, 'Ajoutez une photo du produit.', 'err'); return; }
-      const rec = { name: name.value.trim(), name_ar: nameAr.value.trim() || null, descr: descr.value.trim(), descr_ar: descrAr.value.trim() || null, cat: cat.value,
+      if (!name.value.trim() && !nameAr.value.trim()) { say(m, 'اسم المنتج إجباري.', 'err'); name.focus(); return; }
+      if (Number.isNaN(pr)) { say(m, 'الثمن غير صالح.', 'err'); price.focus(); return; }
+      if (Number.isNaN(od)) { say(m, 'الثمن القديم غير صالح.', 'err'); old.focus(); return; }
+      if (isNew && !imgChanged) { say(m, 'أضف صورة للمنتج.', 'err'); return; }
+      const rec = { name: name.value.trim() || nameAr.value.trim(), name_ar: nameAr.value.trim() || null, descr: descr.value.trim() || descrAr.value.trim(), descr_ar: descrAr.value.trim() || null, cat: cat.value,
         price: pr, old: od, badge: badge.value || null, age: [...ages.querySelectorAll('input:checked')].map(c => c.dataset.age), visible: vis.checked };
       if (imgChanged) rec.image = image;
-      save.disabled = true; say(m, 'Enregistrement…');
+      save.disabled = true; say(m, 'جارٍ الحفظ…');
       try {
         if (isNew) await rest('shop_products', { method: 'POST', auth: true, prefer: 'return=minimal', body: rec });
         else if (p.seed) {
           const body = Object.assign({ id: p.id }, rec);
-          if (resetImg && !imgChanged) body.image = null;   // « photo d'origine » demandée
+          if (resetImg && !imgChanged) body.image = null;
           await rest('shop_products?on_conflict=id', { method: 'POST', auth: true, prefer: 'resolution=merge-duplicates,return=minimal', body });
         } else await rest('shop_products?id=eq.' + p.id, { method: 'PATCH', auth: true, prefer: 'return=minimal', body: rec });
-        await loadSite(); viewProducts(isNew ? 'Produit ajouté. Il est déjà visible sur le site.' : 'Modifications enregistrées.');
+        await loadSite(); viewProducts(isNew ? 'تمت إضافة المنتج وهو ظاهر الآن في الموقع.' : 'تم حفظ التعديلات.');
       } catch (e) { if (!expired(e)) { say(m, explain(e), 'err'); save.disabled = false; } }
     });
-    name.focus();
+    nameAr.focus();
   }
 
   /* ---------- LOGO & COULEURS ---------- */
@@ -2184,67 +2186,67 @@ html,body{background:${bg}!important}
     await rest('shop_settings?on_conflict=key', { method: 'POST', auth: true, prefer: 'resolution=merge-duplicates,return=minimal', body });
   }
   const PALETTES = [
-    ['Origine', DEFAULT_THEME], ['Rose & violet', { accent: '#ff7ab6', gold: '#d9a441', hero1: '#7b2ff7', hero2: '#ff4f9a', bg: '#fbf5fb' }],
-    ['Océan', { accent: '#39c0e8', gold: '#e0a84a', hero1: '#1f6bff', hero2: '#18c4b8', bg: '#f3f8fd' }], ['Orange soleil', { accent: '#ff9d3c', gold: '#e8b341', hero1: '#ff5a36', hero2: '#ffb347', bg: '#fdf8f1' }],
-    ['Vert nature', { accent: '#56d364', gold: '#c9a23a', hero1: '#1f9d55', hero2: '#8ad13f', bg: '#f4faf4' }]
+    ['الألوان الأصلية', DEFAULT_THEME], ['وردي وبنفسجي', { accent: '#ff7ab6', gold: '#d9a441', hero1: '#7b2ff7', hero2: '#ff4f9a', bg: '#fbf5fb' }],
+    ['أزرق المحيط', { accent: '#39c0e8', gold: '#e0a84a', hero1: '#1f6bff', hero2: '#18c4b8', bg: '#f3f8fd' }], ['برتقالي الشمس', { accent: '#ff9d3c', gold: '#e8b341', hero1: '#ff5a36', hero2: '#ffb347', bg: '#fdf8f1' }],
+    ['أخضر الطبيعة', { accent: '#56d364', gold: '#c9a23a', hero1: '#1f9d55', hero2: '#8ad13f', bg: '#f4faf4' }]
   ];
   async function viewLook(flash) {
     const card = shell('look'); const m = msg();
-    card.appendChild(el('h2', '', 'Logo et couleurs')); card.appendChild(el('p', '', 'Le logo remplace celui du site partout (en-tête, barre fixe, bas de page, écran d’ouverture). Les couleurs se voient tout de suite ; cliquez sur « Enregistrer » pour les garder.'));
-    say(m, flash || 'Chargement…', flash ? 'ok' : '');
+    card.appendChild(el('h2', '', 'الشعار والألوان')); card.appendChild(el('p', '', 'يعوّض الشعار شعار الموقع في كل مكان (أعلى الصفحة، الشريط الثابت، أسفل الصفحة، شاشة الافتتاح). تظهر الألوان مباشرة؛ اضغط «حفظ» للاحتفاظ بها.'));
+    say(m, flash || 'جارٍ التحميل…', flash ? 'ok' : '');
     let cur = {}; try { cur = await getSettings(); if (!flash) say(m, ''); } catch (e) { if (!expired(e)) say(m, explain(e), 'err'); }
     let logo = cur.logo || '';
     const box = el('div', 'twa-img'), file = input('file'); file.accept = 'image/*';
-    const drawLogo = () => { box.textContent = ''; if (logo) { const im = el('img', 'logo'); im.src = logo; im.alt = 'Logo'; box.appendChild(im); box.appendChild(btn('Remettre le logo d’origine', 'sm', () => { logo = ''; file.value = ''; drawLogo(); applyLogo(''); })); } else box.appendChild(el('small', '', 'Logo d’origine (Tarwanoo Store) en place.')); };
+    const drawLogo = () => { box.textContent = ''; if (logo) { const im = el('img', 'logo'); im.src = logo; im.alt = 'الشعار'; box.appendChild(im); box.appendChild(btn('استرجاع الشعار الأصلي', 'sm', () => { logo = ''; file.value = ''; drawLogo(); applyLogo(''); })); } else box.appendChild(el('small', '', 'الشعار الأصلي (Tarwanoo Store) هو المستعمل حاليًا.')); };
     drawLogo();
-    file.addEventListener('change', async () => { if (!file.files[0]) return; say(m, 'Préparation du logo…'); try { logo = await shrink(file.files[0], { max: 560, limit: 110000 }); drawLogo(); applyLogo(logo); say(m, 'Logo prêt. Cliquez sur « Enregistrer » pour le publier.'); } catch (e) { say(m, e.message, 'err'); } });
-    card.appendChild(field('Votre logo', file, 'Idéal : PNG à fond transparent, horizontal. Il est affiché sur fond sombre (en-tête) et clair (bas de page).')).appendChild(box);
+    file.addEventListener('change', async () => { if (!file.files[0]) return; say(m, 'جارٍ تجهيز الشعار…'); try { logo = await shrink(file.files[0], { max: 560, limit: 110000 }); drawLogo(); applyLogo(logo); say(m, 'الشعار جاهز. اضغط «حفظ» لنشره.'); } catch (e) { say(m, e.message, 'err'); } });
+    card.appendChild(field('شعارك', file, 'الأفضل: صورة PNG بخلفية شفافة وبشكل أفقي. يظهر على خلفية داكنة وفاتحة.')).appendChild(box);
     const t = Object.assign({}, DEFAULT_THEME); Object.keys(DEFAULT_THEME).forEach(k => { if (isHex(cur[k])) t[k] = cur[k]; });
-    const defs = [['accent', 'Couleur principale', 'Boutons « Ajouter », compteur panier'], ['gold', 'Couleur d’accent', 'Bouton de l’en-tête, titre en couleur'], ['hero1', 'Fond d’en-tête n°1', 'Halo de couleur en haut du site'], ['hero2', 'Fond d’en-tête n°2', 'Second halo'], ['bg', 'Fond du site', 'Arrière-plan des sections']];
+    const defs = [['accent', 'اللون الرئيسي', 'أزرار «أضف» وعدّاد السلة'], ['gold', 'لون التمييز', 'زر أعلى الصفحة والعنوان الملوّن'], ['hero1', 'خلفية أعلى الصفحة 1', 'توهّج لوني في أعلى الموقع'], ['hero2', 'خلفية أعلى الصفحة 2', 'توهّج لوني ثانٍ'], ['bg', 'خلفية الموقع', 'خلفية الأقسام']];
     const grid = el('div', 'twa-colors'); const inputs = {};
     const apply = () => { applyTheme(Object.fromEntries(Object.keys(inputs).map(k => [k, inputs[k].value]))); };
     defs.forEach(([k, label, hint]) => { const c = el('div', 'twa-col'), i = input('color', t[k]); i.setAttribute('aria-label', label); inputs[k] = i; i.addEventListener('input', apply); const s = el('span', '', label); s.appendChild(el('small', '', hint)); c.appendChild(i); c.appendChild(s); grid.appendChild(c); });
-    const cw = el('div', 'twa-f'); cw.appendChild(el('label', '', 'Couleurs du site')); cw.appendChild(grid); card.appendChild(cw);
+    const cw = el('div', 'twa-f'); cw.appendChild(el('label', '', 'ألوان الموقع')); cw.appendChild(grid); card.appendChild(cw);
     const pal = el('div', 'twa-pre'); PALETTES.forEach(([n, v]) => { const b = el('button', 'twa-pal'); b.type = 'button'; const sw = el('i'); [v.accent, v.gold, v.hero1].forEach(c => { const d = el('b'); d.style.background = c; sw.appendChild(d); }); b.appendChild(sw); b.appendChild(document.createTextNode(n)); b.onclick = () => { Object.keys(v).forEach(k => { inputs[k].value = v[k]; }); apply(); }; pal.appendChild(b); });
-    const pw = el('div', 'twa-f'); pw.appendChild(el('label', '', 'Palettes prêtes à l’emploi')); pw.appendChild(pal); card.appendChild(pw);
+    const pw = el('div', 'twa-f'); pw.appendChild(el('label', '', 'مجموعات ألوان جاهزة')); pw.appendChild(pal); card.appendChild(pw);
     card.appendChild(m);
     const row = el('div', 'twa-btns'); row.style.marginTop = '22px';
-    const save = btn('Enregistrer', 'pri', async () => {
-      save.disabled = true; say(m, 'Enregistrement…');
-      try { const o = { logo }; Object.keys(inputs).forEach(k => { o[k] = inputs[k].value; }); await putSettings(o); await loadSite(); viewLook('Logo et couleurs enregistrés. Le site est à jour.'); }
+    const save = btn('حفظ', 'pri', async () => {
+      save.disabled = true; say(m, 'جارٍ الحفظ…');
+      try { const o = { logo }; Object.keys(inputs).forEach(k => { o[k] = inputs[k].value; }); await putSettings(o); await loadSite(); viewLook('تم حفظ الشعار والألوان. الموقع محدَّث.'); }
       catch (e) { if (!expired(e)) { say(m, explain(e), 'err'); save.disabled = false; } }
     });
-    row.appendChild(save); row.appendChild(btn('Remettre les couleurs d’origine', '', () => { Object.keys(DEFAULT_THEME).forEach(k => { inputs[k].value = DEFAULT_THEME[k]; }); apply(); }));
+    row.appendChild(save); row.appendChild(btn('استرجاع الألوان الأصلية', '', () => { Object.keys(DEFAULT_THEME).forEach(k => { inputs[k].value = DEFAULT_THEME[k]; }); apply(); }));
     card.appendChild(row);
   }
 
   /* ---------- RÉGLAGES ---------- */
   async function viewSettings(flash) {
     const card = shell('set'); const m = msg();
-    card.appendChild(el('h2', '', 'Réglages de la boutique')); card.appendChild(el('p', '', 'Numéro WhatsApp des commandes, livraison et code promo.'));
-    say(m, flash || 'Chargement…', flash ? 'ok' : '');
+    card.appendChild(el('h2', '', 'إعدادات المتجر')); card.appendChild(el('p', '', 'رقم واتساب الطلبات، مصاريف التوصيل ورمز التخفيض.'));
+    say(m, flash || 'جارٍ التحميل…', flash ? 'ok' : '');
     let cur = {}; try { cur = await getSettings(); if (!flash) say(m, ''); } catch (e) { if (!expired(e)) say(m, explain(e), 'err'); }
     const v = k => cur[k] !== undefined && cur[k] !== '' ? cur[k] : DEFAULT_SET[k];
     const f = el('form'); f.noValidate = true; card.appendChild(f);
-    const wa = input('text', v('whatsapp')); wa.inputMode = 'tel';
+    const wa = input('text', v('whatsapp')); wa.inputMode = 'tel'; wa.dir = 'ltr';
     const ship = input('number', v('shipping')); ship.min = '0'; ship.inputMode = 'numeric';
     const free = input('number', v('free_from')); free.min = '0'; free.inputMode = 'numeric';
-    const code = input('text', cur.promo_code !== undefined ? cur.promo_code : DEFAULT_SET.promo_code); code.maxLength = 24; code.style.textTransform = 'uppercase';
+    const code = input('text', cur.promo_code !== undefined ? cur.promo_code : DEFAULT_SET.promo_code); code.maxLength = 24; code.dir = 'ltr'; code.style.textTransform = 'uppercase';
     const pct = input('number', cur.promo_pct !== undefined ? cur.promo_pct : DEFAULT_SET.promo_pct); pct.min = '0'; pct.max = '90'; pct.inputMode = 'numeric';
-    f.appendChild(field('Numéro WhatsApp des commandes', wa, 'Écrit comme d’habitude, ex. : 06 61 76 28 85. Tous les boutons WhatsApp du site utilisent ce numéro.'));
-    const r1 = el('div', 'twa-row'); r1.appendChild(field('Frais de livraison (DH)', ship)); r1.appendChild(field('Livraison offerte dès (DH)', free, 'Mettez 0 pour ne jamais offrir la livraison.')); f.appendChild(r1);
-    const r2 = el('div', 'twa-row'); r2.appendChild(field('Code promo', code, 'Laissez vide pour désactiver tout code promo.')); r2.appendChild(field('Réduction (%)', pct)); f.appendChild(r2);
+    f.appendChild(field('رقم واتساب الطلبات', wa, 'اكتبه كما تعتاد، مثال: 06 61 76 28 85. كل أزرار واتساب في الموقع تستعمل هذا الرقم.'));
+    const r1 = el('div', 'twa-row'); r1.appendChild(field('مصاريف التوصيل (بالدرهم)', ship)); r1.appendChild(field('توصيل مجاني ابتداءً من (بالدرهم)', free, 'ضع 0 إذا لم تكن تريد توصيلًا مجانيًا أبدًا.')); f.appendChild(r1);
+    const r2 = el('div', 'twa-row'); r2.appendChild(field('رمز التخفيض', code, 'اتركه فارغًا لإلغاء أي رمز تخفيض.')); r2.appendChild(field('نسبة التخفيض (%)', pct)); f.appendChild(r2);
     f.appendChild(m);
-    const row = el('div', 'twa-btns'); row.style.marginTop = '22px'; const save = el('button', 'twa-b pri', 'Enregistrer'); save.type = 'submit'; row.appendChild(save); f.appendChild(row);
+    const row = el('div', 'twa-btns'); row.style.marginTop = '22px'; const save = el('button', 'twa-b pri', 'حفظ'); save.type = 'submit'; row.appendChild(save); f.appendChild(row);
     f.addEventListener('submit', async ev => {
       ev.preventDefault();
-      if (digits(wa.value).length < 9) { say(m, 'Numéro WhatsApp invalide.', 'err'); wa.focus(); return; }
+      if (digits(wa.value).length < 9) { say(m, 'رقم واتساب غير صالح.', 'err'); wa.focus(); return; }
       const s = numOrNull(ship.value), fr = numOrNull(free.value), pc = numOrNull(pct.value);
-      if (s == null || Number.isNaN(s)) { say(m, 'Frais de livraison invalides.', 'err'); ship.focus(); return; }
-      if (fr == null || Number.isNaN(fr)) { say(m, 'Montant de livraison offerte invalide.', 'err'); free.focus(); return; }
-      if (code.value.trim() && (pc == null || Number.isNaN(pc) || pc < 1 || pc > 90)) { say(m, 'Réduction : entre 1 et 90 %.', 'err'); pct.focus(); return; }
-      save.disabled = true; say(m, 'Enregistrement…');
-      try { await putSettings({ whatsapp: wa.value.trim(), shipping: s, free_from: fr, promo_code: code.value.trim().toUpperCase(), promo_pct: code.value.trim() ? pc : 0 }); await loadSite(); viewSettings('Réglages enregistrés. Le site est à jour.'); }
+      if (s == null || Number.isNaN(s)) { say(m, 'مصاريف التوصيل غير صالحة.', 'err'); ship.focus(); return; }
+      if (fr == null || Number.isNaN(fr)) { say(m, 'مبلغ التوصيل المجاني غير صالح.', 'err'); free.focus(); return; }
+      if (code.value.trim() && (pc == null || Number.isNaN(pc) || pc < 1 || pc > 90)) { say(m, 'نسبة التخفيض بين 1 و 90 %.', 'err'); pct.focus(); return; }
+      save.disabled = true; say(m, 'جارٍ الحفظ…');
+      try { await putSettings({ whatsapp: wa.value.trim(), shipping: s, free_from: fr, promo_code: code.value.trim().toUpperCase(), promo_pct: code.value.trim() ? pc : 0 }); await loadSite(); viewSettings('تم حفظ الإعدادات. الموقع محدَّث.'); }
       catch (e) { if (!expired(e)) { say(m, explain(e), 'err'); save.disabled = false; } }
     });
   }
