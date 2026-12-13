@@ -1828,13 +1828,19 @@ html,body{background:${bg}!important}
 
   /* ================= produits ================= */
   const origImage = o => o.img || (o.opts && o.opts[0] && o.opts[0].img) || o.cut || '';
+  // toutes les photos d'origine (galerie "gal" si le produit en a plusieurs, ex. Dinosaure M-01)
+  const origImages = o => (o.gal && o.gal.length ? o.gal.filter(Boolean) : [origImage(o)].filter(Boolean));
+  // la colonne "image" contient soit une seule photo (texte), soit une liste JSON de photos
+  const parseImgs = s => { if (!s) return []; if (s.charAt(0) === '[') { try { const a = JSON.parse(s); return Array.isArray(a) ? a.filter(x => typeof x === 'string' && x) : []; } catch (e) { return []; } } return [s]; };
+  const packImgs = a => a.length === 1 ? a[0] : JSON.stringify(a);
+  const MAX_IMGS = 8;
   // Modèle "formulaire" d'un produit = valeurs d'origine + éventuelles modifications enregistrées
   function model(orig, row) {
     const m = orig ? {
       id: orig.id, seed: true, name: orig.name, name_ar: (orig.ar && orig.ar[0]) || '', descr: orig.desc || '', descr_ar: (orig.ar && orig.ar[1]) || '',
       cat: orig.cat, price: orig.pr != null ? orig.pr : (orig.price != null ? orig.price : null), old: orig.old || null, badge: orig.badge || '',
-      age: (orig.age || []).slice(), image: origImage(orig), visible: true, row: false, changed: false
-    } : { id: row.id, seed: false, name: '', name_ar: '', descr: '', descr_ar: '', cat: CATS[0].id, price: null, old: null, badge: '', age: [], image: '', visible: true, row: true, changed: false };
+      age: (orig.age || []).slice(), image: origImage(orig), images: origImages(orig), visible: true, row: false, changed: false
+    } : { id: row.id, seed: false, name: '', name_ar: '', descr: '', descr_ar: '', cat: CATS[0].id, price: null, old: null, badge: '', age: [], image: '', images: [], visible: true, row: true, changed: false };
     if (row) {
       m.row = true; m.changed = !!row.image;
       ['name', 'name_ar', 'descr', 'descr_ar', 'cat', 'price', 'old', 'visible'].forEach(k => { if (row[k] !== undefined && row[k] !== null) m[k] = row[k]; });
@@ -1842,7 +1848,7 @@ html,body{background:${bg}!important}
       if (row.old === null) m.old = null;
       m.badge = row.badge || '';
       if (Array.isArray(row.age)) m.age = row.age;
-      if (row.image) m.image = row.image;
+      if (row.image) { const im = parseImgs(row.image); if (im.length) { m.images = im; m.image = im[0]; } }
     }
     return m;
   }
@@ -1855,7 +1861,11 @@ html,body{background:${bg}!important}
     if (m.badge) p.badge = m.badge; else delete p.badge;
     p.age = m.age || [];
     if (!orig) p.file = 'p' + m.id;
-    if (m.image && (!orig || m.changed)) { p.img = m.image; p.cover = m.image; p.cut = m.image; }
+    if (m.images && m.images.length && (!orig || m.changed)) {
+      const a = m.images; p.img = a[0]; p.cover = a[0]; p.cut = a[0];
+      if (a.length > 1) p.gal = a.slice(); else delete p.gal;
+      if (orig) delete p.opts;     // photos remplacées : plus de variantes de couleur d'origine
+    }
     return p;
   }
   function buildProducts(rows) {
@@ -1943,7 +1953,13 @@ html,body{background:${bg}!important}
   .twa-bdg.mod{background:#e3ecff;color:#2f4fc4}.twa-bdg.new{background:#dcf7e9;color:#0b8f5c}
   .twa-img{margin-top:8px;display:grid;gap:10px;justify-items:start}
   .twa-img img{max-width:240px;width:100%;border-radius:12px;border:1px solid #e1e4f3;background:#eceff6}
-  .twa-img img.logo{background:linear-gradient(135deg,#fff 50%,#e9e6f5 50%);padding:8px}
+  .twa-gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:10px;width:100%;margin-top:8px}
+.twa-gi{position:relative;border:1px solid #e1e4f3;border-radius:12px;background:#eceff6;padding:6px;display:grid;gap:6px;justify-items:center}
+.twa-gi img{width:100%;aspect-ratio:1/1;object-fit:contain;border-radius:8px;background:#fff}
+.twa-gi .twa-main{position:absolute;top:8px;inset-inline-start:8px;background:#16b374;color:#fff;font-size:11px;font-weight:700;padding:2px 8px;border-radius:99px}
+.twa-gi .twa-gb{display:flex;gap:4px;flex-wrap:wrap;justify-content:center}
+.twa-gi .twa-b.sm{padding:4px 8px;font-size:12px;min-width:30px}
+.twa-img img.logo{background:linear-gradient(135deg,#fff 50%,#e9e6f5 50%);padding:8px}
   .twa-colors{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin-top:6px}
   .twa-col{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid #e1e4f3;border-radius:14px;background:#fbfaff}
   .twa-col input[type=color]{width:44px;height:44px;border:0;padding:0;border-radius:10px;background:none;cursor:pointer;flex:none}
@@ -2129,20 +2145,41 @@ html,body{background:${bg}!important}
     const ages = el('div', 'twa-ages'); const agesSel = new Set(p ? p.age : []);
     AGES.forEach(a => { const l = el('label', 'twa-check'); const c = el('input'); c.type = 'checkbox'; c.checked = agesSel.has(a.id); c.dataset.age = a.id; l.appendChild(c); l.appendChild(document.createTextNode('⁦' + a.n + '⁩ ' + a.ua)); ages.appendChild(l); });
     const ageW = el('div', 'twa-f'); ageW.appendChild(el('label', '', 'الفئات العمرية')); ageW.appendChild(ages); ageW.appendChild(el('small', '', 'يظهر المنتج في بطاقات «حسب العمر» التي تختارها.')); f.appendChild(ageW);
-    let image = '', imgChanged = false, resetImg = false;
-    const box = el('div', 'twa-img'), file = input('file'); file.accept = 'image/*';
+    let imgs = p && p.images ? p.images.slice() : [], imgChanged = false, resetImg = false;
+    const box = el('div', 'twa-gal'), file = input('file'); file.accept = 'image/*'; file.multiple = true;
     const orig = p && p.seed ? ORIG.find(o => o.id === p.id) : null;
-    const current = () => imgChanged ? image : (resetImg && orig ? origImage(orig) : (p ? p.image : ''));
+    const resetBox = el('div', 'twa-img');
     const draw = () => {
-      box.textContent = ''; const s = current();
-      if (s) { const im = el('img'); im.src = s; im.alt = 'معاينة'; box.appendChild(im); }
-      if (orig && !resetImg && (imgChanged || (row && row.image))) box.appendChild(btn('استرجاع الصورة الأصلية', 'sm', () => { imgChanged = false; resetImg = true; image = ''; file.value = ''; draw(); }));
+      box.textContent = ''; resetBox.textContent = '';
+      imgs.forEach((s, i) => {
+        const g = el('div', 'twa-gi'); const im = el('img'); im.src = s; im.alt = 'صورة ' + (i + 1); g.appendChild(im);
+        if (i === 0) g.appendChild(el('span', 'twa-main', 'الرئيسية'));
+        const bar = el('div', 'twa-gb');
+        const mv = (d) => () => { const j = i + d; if (j < 0 || j >= imgs.length) return; const t = imgs[i]; imgs[i] = imgs[j]; imgs[j] = t; imgChanged = true; resetImg = false; draw(); };
+        if (i > 0) { const b = btn('→', 'sm', mv(-1)); b.title = 'تقديم'; b.setAttribute('aria-label', 'تقديم الصورة'); bar.appendChild(b); }
+        if (i < imgs.length - 1) { const b = btn('←', 'sm', mv(1)); b.title = 'تأخير'; b.setAttribute('aria-label', 'تأخير الصورة'); bar.appendChild(b); }
+        bar.appendChild(btn('حذف', 'sm dng', () => { imgs.splice(i, 1); imgChanged = true; resetImg = false; draw(); }));
+        g.appendChild(bar); box.appendChild(g);
+      });
+      if (!imgs.length) box.appendChild(el('small', '', 'لا توجد صور بعد.'));
+      if (orig && !resetImg && (imgChanged || (row && row.image))) resetBox.appendChild(btn('استرجاع الصور الأصلية', 'sm', () => { imgs = origImages(orig); imgChanged = false; resetImg = true; file.value = ''; draw(); }));
     };
     draw();
     const m = msg();
-    file.addEventListener('change', async () => { if (!file.files[0]) return; say(m, 'جارٍ تجهيز الصورة…'); try { image = await shrink(file.files[0]); imgChanged = true; resetImg = false; draw(); say(m, ''); } catch (e) { say(m, e.message, 'err'); } });
-    const ig = field(isNew ? 'صورة المنتج (إجبارية)' : 'تغيير الصورة (اختياري)', file, 'تُصغَّر الصورة تلقائيًا. الصورة PNG بخلفية شفافة تظهر بشكل جميل على البطاقة.');
-    ig.appendChild(box); f.appendChild(ig);
+    file.addEventListener('change', async () => {
+      const files = [...file.files]; if (!files.length) return;
+      const room = MAX_IMGS - imgs.length;
+      if (room <= 0) { say(m, 'الحد الأقصى ' + MAX_IMGS + ' صور لكل منتج. احذف صورة قبل إضافة أخرى.', 'err'); file.value = ''; return; }
+      const take = files.slice(0, room); let done = 0, fail = '';
+      for (const fl of take) {
+        say(m, 'جارٍ تجهيز الصور… (' + (done + 1) + '/' + take.length + ')');
+        try { imgs.push(await shrink(fl, { max: 760, limit: 100000 })); done++; imgChanged = true; resetImg = false; draw(); } catch (e) { fail = e.message; }
+      }
+      file.value = '';
+      if (fail) say(m, fail, 'err'); else say(m, 'تم تجهيز ' + done + (done === 1 ? ' صورة' : ' صور') + (files.length > take.length ? ' (تم تجاهل ' + (files.length - take.length) + ' بسبب الحد الأقصى ' + MAX_IMGS + ')' : '') + '. اضغط «حفظ» للتأكيد.', 'ok');
+    });
+    const ig = field(isNew ? 'صور المنتج (إجبارية، يمكنك اختيار عدة صور)' : 'صور المنتج (يمكنك إضافة عدة صور)', file, 'اختر صورة أو عدة صور دفعة واحدة (حتى ' + MAX_IMGS + '). الصورة الأولى هي الرئيسية على البطاقة، والباقي تظهر كصور مصغّرة يضغط عليها الزائر. رتّبها بالأسهم أو احذف ما لا تريده.');
+    ig.appendChild(box); ig.appendChild(resetBox); f.appendChild(ig);
     const vis = input('checkbox'); vis.checked = p ? p.visible !== false : true;
     const vl = el('label', 'twa-check'); vl.appendChild(vis); vl.appendChild(document.createTextNode('إظهار هذا المنتج في الموقع'));
     const vw = el('div', 'twa-f'); vw.appendChild(vl); f.appendChild(vw);
@@ -2161,10 +2198,10 @@ html,body{background:${bg}!important}
       if (!name.value.trim() && !nameAr.value.trim()) { say(m, 'اسم المنتج إجباري.', 'err'); name.focus(); return; }
       if (Number.isNaN(pr)) { say(m, 'الثمن غير صالح.', 'err'); price.focus(); return; }
       if (Number.isNaN(od)) { say(m, 'الثمن القديم غير صالح.', 'err'); old.focus(); return; }
-      if (isNew && !imgChanged) { say(m, 'أضف صورة للمنتج.', 'err'); return; }
+      if ((isNew || imgChanged) && !imgs.length) { say(m, 'يجب أن يحتوي المنتج على صورة واحدة على الأقل.', 'err'); return; }
       const rec = { name: name.value.trim() || nameAr.value.trim(), name_ar: nameAr.value.trim() || null, descr: descr.value.trim() || descrAr.value.trim(), descr_ar: descrAr.value.trim() || null, cat: cat.value,
         price: pr, old: od, badge: badge.value || null, age: [...ages.querySelectorAll('input:checked')].map(c => c.dataset.age), visible: vis.checked };
-      if (imgChanged) rec.image = image;
+      if (imgChanged) rec.image = packImgs(imgs);
       save.disabled = true; say(m, 'جارٍ الحفظ…');
       try {
         if (isNew) await rest('shop_products', { method: 'POST', auth: true, prefer: 'return=minimal', body: rec });
