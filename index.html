@@ -1862,8 +1862,9 @@ html,body{background:${bg}!important}
     p.age = m.age || [];
     if (!orig) p.file = 'p' + m.id;
     if (m.images && m.images.length && (!orig || m.changed)) {
-      const a = m.images; p.img = a[0]; p.cover = a[0]; p.cut = a[0];
-      if (a.length > 1) p.gal = a.slice(); else delete p.gal;
+      const a = m.images; p.img = a[0]; p.cut = a[0];
+      // "cover" a priorité sur la galerie dans l'affichage : on ne le garde que pour une seule photo
+      if (a.length > 1) { p.gal = a.slice(); delete p.cover; } else { p.cover = a[0]; delete p.gal; }
       if (orig) delete p.opts;     // photos remplacées : plus de variantes de couleur d'origine
     }
     return p;
