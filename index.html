@@ -2207,6 +2207,33 @@ html,body{background:${bg}!important}
     };
     draw();
     const m = msg();
+    /* ---- اقتراح الاسم والوصف من الصورة (Supabase Edge Function "tw-describe" + Claude) ---- */
+    let aiBusy = false, aiTried = false;
+    const aiBtn = btn('✨ اقتراح الاسم والوصف من الصورة', 'sm', () => {
+      if (!imgs.length) { say(m, 'أضف صورة أولًا.', 'err'); return; }
+      const filled = [name, nameAr, descr, descrAr].some(i => i.value.trim());
+      if (filled && !confirm('سيتم استبدال الاسم والوصف الحاليين بما يقترحه الذكاء الاصطناعي. متابعة؟')) return;
+      suggest(true);
+    });
+    async function suggest(force) {
+      if (aiBusy || !imgs.length) return;
+      aiBusy = true; aiBtn.disabled = true; say(m, '✨ جارٍ تحليل الصورة وكتابة الاسم والوصف…');
+      try {
+        const tk = await token(); if (!tk) { expired({ status: 401 }); return; }
+        let r; try { r = await fetch(base + '/functions/v1/tw-describe', { method: 'POST', headers: { apikey: SB.anonKey, Authorization: 'Bearer ' + tk, 'Content-Type': 'application/json' }, body: JSON.stringify({ images: imgs.slice(0, 2), categories: CATS.map(c => ({ id: c.id, label: c.label })) }) }); }
+        catch (e) { say(m, 'تعذّر الاتصال بخدمة الذكاء الاصطناعي. تحقق من الإنترنت.', 'err'); return; }
+        let j = {}; try { j = await r.json(); } catch (e) {}
+        if (!r.ok) {
+          const msgs = { 404: 'ميزة الاقتراح بالذكاء الاصطناعي غير مفعّلة بعد (الدالة غير منشورة في Supabase). يمكنك كتابة الاسم والوصف يدويًا.', 403: 'هذا الحساب غير مخوّل لاستعمال هذه الميزة.' };
+          let t = msgs[r.status] || (j.error === 'no_key' ? 'مفتاح الذكاء الاصطناعي غير مضبوط في Supabase (ANTHROPIC_API_KEY).' : (j.status === 401 || j.status === 403) ? 'مفتاح Anthropic غير صالح. راجع السر ANTHROPIC_API_KEY في Supabase.' : j.status === 429 ? 'الخدمة مشغولة. أعد المحاولة بعد لحظات.' : 'تعذّر اقتراح النص. اكتبه يدويًا أو أعد المحاولة.');
+          say(m, t, 'err'); return;
+        }
+        const put = (inp, v) => { if (v && (force || !inp.value.trim())) inp.value = v; };
+        put(name, j.name_fr); put(nameAr, j.name_ar); put(descr, j.descr_fr); put(descrAr, j.descr_ar);
+        if (j.category && CATS.some(c => c.id === j.category) && (force || isNew)) cat.value = j.category;
+        say(m, '✨ تم اقتراح الاسم والوصف والصنف. راجعها وعدّلها إن أردت ثم اضغط «' + (isNew ? 'إضافة المنتج' : 'حفظ') + '».', 'ok');
+      } finally { aiBusy = false; aiBtn.disabled = false; }
+    }
     file.addEventListener('change', async () => {
       const files = [...file.files]; if (!files.length) return;
       const room = MAX_IMGS - imgs.length;
@@ -2217,10 +2244,13 @@ html,body{background:${bg}!important}
         try { imgs.push(await shrink(fl, { max: 760, limit: 100000 })); done++; imgChanged = true; resetImg = false; draw(); } catch (e) { fail = e.message; }
       }
       file.value = '';
-      if (fail) say(m, fail, 'err'); else say(m, 'تم تجهيز ' + done + (done === 1 ? ' صورة' : ' صور') + (files.length > take.length ? ' (تم تجاهل ' + (files.length - take.length) + ' بسبب الحد الأقصى ' + MAX_IMGS + ')' : '') + '. اضغط «حفظ» للتأكيد.', 'ok');
+      if (!fail && isNew && !aiTried && imgs.length && ![name, nameAr, descr, descrAr].some(i => i.value.trim())) { aiTried = true; suggest(false); }
+      if (fail) say(m, fail, 'err'); else if (aiBusy) { /* le message de l'IA est déjà affiché */ } else say(m, 'تم تجهيز ' + done + (done === 1 ? ' صورة' : ' صور') + (files.length > take.length ? ' (تم تجاهل ' + (files.length - take.length) + ' بسبب الحد الأقصى ' + MAX_IMGS + ')' : '') + '. اضغط «حفظ» للتأكيد.', 'ok');
     });
     const ig = field(isNew ? 'صور المنتج (إجبارية، يمكنك اختيار عدة صور)' : 'صور المنتج (يمكنك إضافة عدة صور)', file, 'اختر صورة أو عدة صور دفعة واحدة (حتى ' + MAX_IMGS + '). الصورة الأولى هي الرئيسية على البطاقة، والباقي تظهر كصور مصغّرة يضغط عليها الزائر. رتّبها بالأسهم أو احذف ما لا تريده.');
-    ig.appendChild(box); ig.appendChild(resetBox); f.appendChild(ig);
+    ig.appendChild(box); ig.appendChild(resetBox);
+    const aiRow = el('div', 'twa-img'); aiRow.appendChild(aiBtn); aiRow.appendChild(el('small', '', 'عند إضافة أول صورة لمنتج جديد يكتب الذكاء الاصطناعي الاسم والوصف بالعربية والفرنسية ويقترح الصنف تلقائيًا. يمكنك دائمًا تعديل النتيجة.')); ig.appendChild(aiRow);
+    f.appendChild(ig);
     const vis = input('checkbox'); vis.checked = p ? p.visible !== false : true;
     const vl = el('label', 'twa-check'); vl.appendChild(vis); vl.appendChild(document.createTextNode('إظهار هذا المنتج في الموقع'));
     const vw = el('div', 'twa-f'); vw.appendChild(vl); f.appendChild(vw);
