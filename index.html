@@ -1806,6 +1806,38 @@ html,body{background:${bg}!important}
     if (fav) { if (!fav.__orig) fav.__orig = fav.href; fav.href = src || fav.__orig; }
   }
 
+  /* ================= catégories (sections de la boutique) ================= */
+  // Catégories ajoutées par l'admin : stockées en JSON dans shop_settings (clé "categories"), pas de table en plus.
+  const BASE_CATS = CATS.slice();
+  const clean = (s, n) => String(s == null ? '' : s).replace(/[<>"`]/g, '').replace(/\s+/g, ' ').trim().slice(0, n);
+  const CAT_COLORS = [['#8fd3ff', '#2d3f8f'], ['#ffb86b', '#7a2f6e'], ['#7be0a8', '#1f5a6b'], ['#d6a8ff', '#3a2a86'], ['#ffd9a0', '#6b3a1f'], ['#ff9ec4', '#8f2d5e'], ['#fff3a0', '#7a6b1f'], ['#a0e7ff', '#1f4f6b']];
+  const MAX_CATS = 12;
+  const parseCats = s => {
+    let a = []; try { a = JSON.parse(s || '[]'); } catch (e) {}
+    if (!Array.isArray(a)) return [];
+    return a.filter(c => c && /^c[a-z0-9]{3,14}$/.test(String(c.id))).map(c => ({
+      id: String(c.id), n: clean(c.n, 60), a: clean(c.a, 60), e: clean(c.e, 8) || '🎁', d: clean(c.d, 90), da: clean(c.da, 90),
+      c: (Array.isArray(c.c) && c.c.length === 2 && isHex(c.c[0]) && isHex(c.c[1])) ? c.c : CAT_COLORS[0]
+    })).filter(c => c.n || c.a).slice(0, MAX_CATS);
+  };
+  let customCats = [];
+  function applyCats(json) {
+    customCats = parseCats(json);
+    CATS.length = BASE_CATS.length;
+    customCats.forEach(c => {
+      const label = c.n || c.a, desc = c.d || c.da || '';
+      if (c.n && c.a && typeof AR !== 'undefined') AR[c.n] = c.a;
+      if (c.d && c.da && typeof AR !== 'undefined') AR[c.d] = c.da;
+      CATS.push({ id: c.id, label, emoji: c.e, desc, c1: c.c[0], c2: c.c[1], custom: true });
+    });
+    const col = document.querySelector('.footer-cols > div');
+    if (col) {
+      col.querySelectorAll('a.twc').forEach(a => a.remove());
+      customCats.forEach(c => { const a = document.createElement('a'); a.className = 'twc'; a.href = '#shop'; a.dataset.cat = c.id; a.textContent = c.n || c.a; col.appendChild(a); });
+    }
+    if (typeof filter !== 'undefined' && filter !== 'all' && !CATS.some(c => c.id === filter)) filter = 'all';
+  }
+
   /* ================= réglages boutique ================= */
   const digits = s => String(s || '').replace(/\D/g, '');
   const toWa = s => { const d = digits(s); return d.startsWith('212') ? d : d.startsWith('0') ? '212' + d.slice(1) : d ? '212' + d : ''; };
@@ -1819,6 +1851,7 @@ html,body{background:${bg}!important}
       const c = String(m.promo_code).trim().toUpperCase(), pct = +m.promo_pct;
       STORE.promos = (c && pct > 0 && pct <= 90) ? { [c]: pct / 100 } : {};
     }
+    applyCats(m.categories);
     const bg = isHex(m.bg) ? m.bg : null;
     applyTheme({ accent: m.accent, gold: m.gold, hero1: m.hero1, hero2: m.hero2, bg });
     applyLogo(m.logo || '');
@@ -1896,6 +1929,7 @@ html,body{background:${bg}!important}
       const [rows, sets] = await Promise.all([rest('shop_products?select=*'), rest('shop_settings?select=key,value')]);
       const m = {}; (sets || []).forEach(s => { m[s.key] = s.value; });
       window.__shopLoading = false;
+      applyCats(m.categories);
       P.length = 0; buildProducts(rows).forEach(p => P.push(p));
       applySettings(m); cachePut(m); refreshShop();
     } catch (e) {
@@ -1960,6 +1994,12 @@ html,body{background:${bg}!important}
 .twa-gi .twa-main{position:absolute;top:8px;inset-inline-start:8px;background:#16b374;color:#fff;font-size:11px;font-weight:700;padding:2px 8px;border-radius:99px}
 .twa-gi .twa-gb{display:flex;gap:4px;flex-wrap:wrap;justify-content:center}
 .twa-gi .twa-b.sm{padding:4px 8px;font-size:12px;min-width:30px}
+.twa-swr{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.twa-swb{width:44px;height:44px;border-radius:12px;border:3px solid transparent;cursor:pointer;background:linear-gradient(135deg,var(--a),var(--b));padding:0}
+.twa-swb[aria-pressed=true]{border-color:#16b374;box-shadow:0 0 0 2px #fff inset}
+.twa-emr{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.twa-emr .twa-b.sm{font-size:20px;padding:4px 10px;min-width:44px}
+.twa-th.em{font-size:30px;line-height:1}
 .twa-img img.logo{background:linear-gradient(135deg,#fff 50%,#e9e6f5 50%);padding:8px}
   .twa-colors{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin-top:6px}
   .twa-col{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid #e1e4f3;border-radius:14px;background:#fbfaff}
@@ -2060,7 +2100,7 @@ html,body{background:${bg}!important}
     bs.appendChild(btn('تسجيل الخروج', '', () => { store.set(null); syncPill(); viewLogin(); }));
     top.appendChild(bs); w.appendChild(top);
     const tabs = el('div', 'twa-tabs'); tabs.setAttribute('role', 'tablist');
-    [['products', 'المنتجات', () => viewProducts()], ['look', 'الشعار والألوان', () => viewLook()], ['set', 'الإعدادات', () => viewSettings()]].forEach(([k, label, fn]) => {
+    [['products', 'المنتجات', () => viewProducts()], ['cats', 'الأصناف', () => viewCats()], ['look', 'الشعار والألوان', () => viewLook()], ['set', 'الإعدادات', () => viewSettings()]].forEach(([k, label, fn]) => {
       const b = el('button', 'twa-tab', label); b.type = 'button'; b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', String(k === active)); b.onclick = fn; tabs.appendChild(b);
     });
     w.appendChild(tabs); const card = el('div', 'twa-card'); w.appendChild(card); return card;
@@ -2287,6 +2327,79 @@ html,body{background:${bg}!important}
       try { await putSettings({ whatsapp: wa.value.trim(), shipping: s, free_from: fr, promo_code: code.value.trim().toUpperCase(), promo_pct: code.value.trim() ? pc : 0 }); await loadSite(); viewSettings('تم حفظ الإعدادات. الموقع محدَّث.'); }
       catch (e) { if (!expired(e)) { say(m, explain(e), 'err'); save.disabled = false; } }
     });
+  }
+
+  /* ---------- CATÉGORIES (أصناف) ---------- */
+  const CAT_EMOJIS = ['👜', '👟', '👕', '🎒', '🧸', '🎁', '📚', '🧴', '🍼', '⚽', '🎨', '🏠'];
+  async function saveCats(mut) {
+    const cur = await getSettings(); const list = parseCats(cur.categories);
+    const next = mut(list);
+    await putSettings({ categories: JSON.stringify(next) });
+    await loadSite();
+  }
+  async function viewCats(flash) {
+    const card = shell('cats'); const m = msg();
+    card.appendChild(el('h2', '', 'أصناف المتجر'));
+    card.appendChild(el('p', '', 'الصنف هو القسم الذي توضع فيه المنتجات (مثال: حقائب، أحذية، ملابس…). أنشئ صنفًا جديدًا ثم اختره عند إضافة أو تعديل أي منتج. يظهر في الموقع كزر للتصفية وكبطاقة وفي أسفل الصفحة.'));
+    const bar = el('div', 'twa-bar'); bar.appendChild(btn('+ صنف جديد', 'pri', () => editCat(null))); card.appendChild(bar);
+    card.appendChild(m); say(m, flash || 'جارٍ التحميل…', flash ? 'ok' : '');
+    let rows = [];
+    try { rows = (await rest('shop_products?select=id,cat', { auth: true })) || []; if (!flash) say(m, ''); } catch (e) { if (!expired(e)) say(m, explain(e), 'err'); return; }
+    const byId = new Map(rows.map(r => [Number(r.id), r])), count = {};
+    const add = k => { count[k] = (count[k] || 0) + 1; };
+    ORIG.forEach(o => { const r = byId.get(o.id); add(r && r.cat ? r.cat : o.cat); });
+    rows.filter(r => !ORIG_ID.has(Number(r.id))).forEach(r => add(r.cat));
+    const list = el('div', 'twa-list'); card.appendChild(list);
+    CATS.forEach(c => {
+      const it = el('div', 'twa-item'), th = el('div', 'twa-th em', c.emoji); th.style.background = 'linear-gradient(135deg,' + c.c1 + ',' + c.c2 + ')';
+      const mid = el('div'), h = el('h3', '', catAr(c.id)); h.appendChild(el('span', 'twa-bdg' + (c.custom ? ' new' : ''), c.custom ? 'مضاف' : 'أساسي')); mid.appendChild(h);
+      mid.appendChild(el('small', '', (count[c.id] || 0) + ' منتج'));
+      const acts = el('div', 'twa-acts');
+      if (c.custom) {
+        const src = customCats.find(x => x.id === c.id);
+        acts.appendChild(btn('تعديل', 'sm', () => editCat(src)));
+        acts.appendChild(btn('حذف', 'sm dng', async () => {
+          if (count[c.id]) { say(m, 'هذا الصنف يحتوي على ' + count[c.id] + ' منتج. انقل المنتجات إلى صنف آخر (تعديل المنتج) ثم احذفه.', 'err'); return; }
+          if (!confirm('حذف الصنف «' + catAr(c.id) + '» نهائيًا؟')) return;
+          try { await saveCats(l => l.filter(x => x.id !== c.id)); viewCats('تم حذف الصنف.'); } catch (e) { if (!expired(e)) say(m, explain(e), 'err'); }
+        }));
+      }
+      it.appendChild(th); it.appendChild(mid); it.appendChild(acts); list.appendChild(it);
+    });
+  }
+  function editCat(c) {
+    const isNew = !c, w = inner(), top = el('div', 'twa-top');
+    top.appendChild(el('h1', '', isNew ? 'صنف جديد' : 'تعديل الصنف')); w.appendChild(top);
+    const f = el('form', 'twa-card'); f.noValidate = true; w.appendChild(f);
+    const nameAr = input('text', c && c.a); nameAr.maxLength = 60; nameAr.dir = 'rtl'; nameAr.placeholder = 'مثال: حقائب';
+    const nameFr = input('text', c && c.n); nameFr.maxLength = 60; nameFr.dir = 'ltr'; nameFr.placeholder = 'Ex : Sacs';
+    const dAr = input('text', c && c.da); dAr.maxLength = 90; dAr.dir = 'rtl';
+    const dFr = input('text', c && c.d); dFr.maxLength = 90; dFr.dir = 'ltr';
+    const emo = input('text', c ? c.e : '🎁'); emo.maxLength = 8; emo.style.maxWidth = '120px'; emo.style.fontSize = '24px'; emo.style.textAlign = 'center';
+    f.appendChild(field('اسم الصنف بالعربية', nameAr, 'يظهر عندما يختار الزائر «العربية».'));
+    f.appendChild(field('اسم الصنف بالفرنسية', nameFr, 'يظهر بالفرنسية. إن تركت إحدى اللغتين فارغة تُستعمل الأخرى.'));
+    const ef = field('الرمز التعبيري (إيموجي)', emo); const er = el('div', 'twa-emr');
+    CAT_EMOJIS.forEach(e => er.appendChild(btn(e, 'sm', () => { emo.value = e; }))); ef.appendChild(er); f.appendChild(ef);
+    const cw = el('div', 'twa-f'); cw.appendChild(el('label', '', 'اللون')); const sr = el('div', 'twa-swr'); cw.appendChild(sr); f.appendChild(cw);
+    let col = c ? c.c : CAT_COLORS[0];
+    const sws = CAT_COLORS.map(p => { const b = el('button', 'twa-swb'); b.type = 'button'; b.style.setProperty('--a', p[0]); b.style.setProperty('--b', p[1]); b.setAttribute('aria-label', 'لون'); b.onclick = () => { col = p; sws.forEach(x => x.setAttribute('aria-pressed', String(x === b))); }; b.setAttribute('aria-pressed', String(p[0] === col[0])); sr.appendChild(b); return b; });
+    f.appendChild(field('وصف قصير بالعربية (اختياري)', dAr));
+    f.appendChild(field('وصف قصير بالفرنسية (اختياري)', dFr));
+    const m = msg(); f.appendChild(m);
+    const row = el('div', 'twa-btns'); row.style.marginTop = '22px';
+    const save = el('button', 'twa-b pri', isNew ? 'إضافة الصنف' : 'حفظ'); save.type = 'submit'; row.appendChild(save); row.appendChild(btn('إلغاء', '', () => viewCats())); f.appendChild(row);
+    f.addEventListener('submit', async ev => {
+      ev.preventDefault();
+      const n = clean(nameFr.value, 60), a = clean(nameAr.value, 60);
+      if (!n && !a) { say(m, 'اكتب اسم الصنف.', 'err'); nameAr.focus(); return; }
+      const obj = { id: c ? c.id : 'c' + Date.now().toString(36), n, a, e: clean(emo.value, 8) || '🎁', d: clean(dFr.value, 90), da: clean(dAr.value, 90), c: col };
+      save.disabled = true; say(m, 'جارٍ الحفظ…');
+      try {
+        await saveCats(l => { const i = l.findIndex(x => x.id === obj.id); if (i >= 0) l[i] = obj; else { if (l.length >= MAX_CATS) throw new Error('الحد الأقصى ' + MAX_CATS + ' صنفًا مضافًا.'); l.push(obj); } return l; });
+        viewCats(isNew ? 'تمت إضافة الصنف وهو ظاهر الآن في الموقع. يمكنك اختياره عند إضافة منتج.' : 'تم حفظ الصنف.');
+      } catch (e) { if (!expired(e)) { say(m, explain(e), 'err'); save.disabled = false; } }
+    });
+    nameAr.focus();
   }
 
   /* ---------- ouverture selon l'adresse secrète ---------- */
